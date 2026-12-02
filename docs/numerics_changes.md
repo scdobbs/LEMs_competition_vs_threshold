@@ -249,3 +249,40 @@ are expected to change only where ties exist. Results: see
   With the options: a NaN-padded tile whose former edge ring is the outlets reproduces the unpadded solution to
   1e-9 relative; the half of a mirror-symmetric strip with no-flux at the centre line reproduces the full strip's
   solution on that half (an exact discrete identity), which the ghost value of zero does not.
+
+## N15. The nonlinear (flux-form) hillslope model on a domain, the tangent clip and the mirrored slope stencil (addendum 26, section 2.1)
+
+- **Need:** Addendum 26 solves the split model with Roering-type (flux-form) hillslopes on the Addendum 23 domain (four fixed
+  outlets, no-flux divides, the 876 m² channel set), at the field D, where the linear initial solution's hillslope gradients exceed
+  S_c on most cells. `partitioned_threshold_model_nonlinear` took no domain option, only an area threshold, and the Newton solver
+  could not leave a clipped state.
+- **New (defaults unchanged, bit for bit; `tests/test_addendum26.py`, 11 tests):**
+  - `partitioned_threshold_model_nonlinear(..., outlets=None, noflux_outside=False)` carries the N14 domain options to
+    `extract_grid_data`; the call takes `channel_mask=` (a 2-D grid or a flat array over the valid cells) in place of
+    `A >= A_crit`, and `clip="flat"|"tangent"`.
+  - **Mirrored slope stencil under `noflux_outside`.** The cell-centre slope stencil (`_compute_slopes`, and `slope_operators` of
+    the Jacobian) was one-sided beside a missing neighbour; across a no-flux face the ghost cell now mirrors the cell's own value,
+    so the one-sided difference is halved (the centred difference with the ghost). This is what makes the half of a
+    mirror-symmetric strip reproduce the full strip with nonlinear flux (an exact discrete identity, the directive's test 4); the
+    one-sided stencil gives twice the gradient there. Without the option the v1 stencil is unchanged. The centre form's `G`
+    matrix uses the ghost value 0 only without the option (consistent with `assemble_hillslope_system`).
+  - **Tangent clip (Newton only).** Above `CLIP` S_c (0.99) the flat clip holds D_eff at D/(1 − 0.99²) with zero derivative, so a
+    Newton iterate that starts clipped (the linear solution at the field D: 60 % of the cells of the 1-D test, nearly all on the
+    domain) cannot leave the clip: the line search fails (`not_converged`), or the continuation ladder in S_c must take steps small
+    enough that the previous solution stays unclipped. With `clip="tangent"` D_eff continues along its tangent at the clip. The two
+    clips agree exactly wherever no cell is clipped, so an unclipped root is the same root (the flat-clip ladder and the direct
+    tangent solve agree to 1e-9 of the relief), and a root with clipped cells is `no_steady_solution` under either. The Picard
+    iteration keeps the flat clip; the addendum 9 and 10 results are unchanged (`flat` is the default).
+  - **Converged at the start.** `newton_solve` returns at iteration 0 with `stop_reason = "tolerance_at_start"` when the initial
+    residual already satisfies `rtol` (the linear limit S_c → ∞, where D_eff == D bit for bit and the linear solution is the root;
+    a restart from a converged surface). Before, the loop took one step of round-off size whose Armijo test could fail.
+  - A Newton call with `z_init` skips the linear solve it would otherwise overwrite (continuation; no numerical change).
+  - `flux_to_fixed`: the discrete flux (m³/yr) from the hillslope cells into each fixed cell with the flux form's face
+    diffusivity; summing the hillslope equations cancels every interior face, so at a root the total equals U × the hillslope area
+    (the mass check; 1e-8 relative in the tests, 1e-15 on the domain).
+- **Verification:** the 1-D steady profile against Roering et al.'s (2007) closed form converges at second order and is within 1e-6
+  of it at 4,000 cells (1.7e-6 at 500); the linear limit reproduces `partitioned_threshold_model` on a NaN-embedded basin domain
+  bit for bit at S_c = 1e12 and to 1e-8 of the relief at 1e6; the mirror strip; the edge ring as outlets reproduces the default
+  nonlinear solution bit for bit with either no-flux setting (Newton and Picard).
+- **Where results differ:** nowhere by default. With the options: the addendum 26 runs only. The full suite and the Addendum 18
+  regression gate were run after the change (the addendum 26 report, section 2).

@@ -63,14 +63,21 @@ class NonlinearModel(Protocol):
     def __call__(self, A_crit: float, D_linear: float, S_c: float, max_iter: int = 50, tol: float = 1e-6,
                  diagnostics: bool = False, solver: str = "picard", form: str = "centre", z_init: np.ndarray | None = None,
                  newton_max_iter: int = NEWTON_MAX_ITER, newton_rtol: float = NEWTON_RTOL,
-                 newton_utol: float = NEWTON_UTOL) -> tuple[np.ndarray, np.ndarray]: ...
+                 newton_utol: float = NEWTON_UTOL, channel_mask: np.ndarray | None = None, clip: str = "flat") -> tuple[np.ndarray, np.ndarray]: ...
 
 
 def partitioned_threshold_model_nonlinear(
-    Z0: np.ndarray, A: np.ndarray, FD: np.ndarray, dx: float, m: float, U: float, K: float,
+    Z0: np.ndarray, A: np.ndarray, FD: np.ndarray, dx: float, m: float, U: float, K: float, *,
+    outlets: np.ndarray | None = None, noflux_outside: bool = False,
 ) -> NonlinearModel:
-    """Build ``f(A_crit, D_linear, S_c, max_iter=50, tol=1e-6) -> (Z, channel_mask)``."""
-    gd = extract_grid_data(Z0, A, FD, dx)
+    """Build ``f(A_crit, D_linear, S_c, max_iter=50, tol=1e-6) -> (Z, channel_mask)``.
+
+    ``outlets`` and ``noflux_outside`` are the domain options of :func:`lemcvt.models.common.extract_grid_data` (addendum 23,
+    N14; addendum 26 carries them here): the fixed cells are the outlets instead of the valid grid edge, and a face towards a NaN
+    or off-grid cell is a divide. The flux form already carries no flux across such a face; with ``noflux_outside`` the linear
+    initial solve and the centre form do the same.
+    """
+    gd = extract_grid_data(Z0, A, FD, dx, outlets=outlets, noflux_outside=noflux_outside)
     n = gd["n"]
     Ny, Nx = gd["Ny"], gd["Nx"]
     valid = gd["valid"]
@@ -78,6 +85,7 @@ def partitioned_threshold_model_nonlinear(
     rev_i, rev_j = gd["rev_i"], gd["rev_j"]
     dx, dy = gd["dx"], gd["dy"]
     A_flat = gd["A_flat"]
+    noflux = bool(gd.get("noflux_outside"))
 
     Z_channel_all, _downstream_of, k_out, bc_boundary_inds, bc_boundary_vals = (
         precompute_channel_network(gd, m, U, K)
@@ -89,6 +97,11 @@ def partitioned_threshold_model_nonlinear(
         v1: ``dzdi = 0; dzdi -= (z_left - z_c)/dx; dzdi += (z_right - z_c)/dx; dzdi /= count`` with
         each term present only when that neighbour exists and is valid; same for j. The order
         ``(0 - left) + right`` then ``/ count`` is kept so the result is bit-identical.
+
+        With the domain option ``noflux_outside`` (addendum 26, N15) a missing neighbour is a no-flux face: the ghost cell
+        mirrors the cell's own value, so the one-sided difference is divided by 2 (the centred difference with the ghost). This
+        is what makes the half of a mirror-symmetric strip reproduce the full strip (``tests/test_addendum26.py``); without the
+        option the v1 one-sided stencil is unchanged.
         """
         hs = np.asarray(hillslope_indices)
         i = rev_i[hs]
@@ -106,11 +119,15 @@ def partitioned_threshold_model_nonlinear(
         left, ul = _term(i - 1, j, i > 0, dx)
         right, ur = _term(i + 1, j, i < Nx - 1, dx)
         cnt = ul.astype(float) + ur.astype(float)
+        if noflux:
+            cnt = np.where(cnt > 0, 2.0, 0.0)       # a missing neighbour across a divide mirrors the cell (addendum 26, N15)
         dzdi = (0.0 - left) + right
         dzdi = np.where(cnt > 0, dzdi / np.where(cnt > 0, cnt, 1.0), 0.0)
         down, ud = _term(i, j - 1, j > 0, dy)
         up, uu = _term(i, j + 1, j < Ny - 1, dy)
         cnt = ud.astype(float) + uu.astype(float)
+        if noflux:
+            cnt = np.where(cnt > 0, 2.0, 0.0)
         dzdj = (0.0 - down) + up
         dzdj = np.where(cnt > 0, dzdj / np.where(cnt > 0, cnt, 1.0), 0.0)
         return np.sqrt(dzdi**2 + dzdj**2)
@@ -175,10 +192,21 @@ def partitioned_threshold_model_nonlinear(
         A_crit: float, D_linear: float, S_c: float, max_iter: int = 50, tol: float = 1e-6, diagnostics: bool = False,
         solver: str = "picard", form: str = "centre", z_init: np.ndarray | None = None,
         newton_max_iter: int = NEWTON_MAX_ITER, newton_rtol: float = NEWTON_RTOL, newton_utol: float = NEWTON_UTOL,
+        channel_mask: np.ndarray | None = None, clip: str = "flat",
     ) -> tuple[np.ndarray, np.ndarray]:
         if solver not in SOLVERS or form not in FORMS:
             raise ValueError(f"solver must be one of {SOLVERS} and form one of {FORMS}; got {solver!r}, {form!r}")
-        channel_mask_flat = A_flat >= A_crit
+        if channel_mask is None:
+            channel_mask_flat = A_flat >= A_crit
+        else:
+            # addendum 26: an explicit channel set (a 2-D grid or a flat array over the valid cells) replaces ``A >= A_crit``
+            cm = np.asarray(channel_mask, dtype=bool)
+            if cm.shape == (Ny, Nx):
+                channel_mask_flat = cm[rev_j, rev_i].copy()
+            elif cm.shape == (n,):
+                channel_mask_flat = cm.copy()
+            else:
+                raise ValueError(f"channel_mask has shape {cm.shape}; expected {(Ny, Nx)} or {(n,)}")
         if not channel_mask_flat[k_out]:
             channel_mask_flat[k_out] = True
 
@@ -205,22 +233,27 @@ def partitioned_threshold_model_nonlinear(
             hillslope_to_reduced = np.full(n, -1, dtype=int)
             hillslope_to_reduced[hillslope_indices] = np.arange(n_hillslope)
 
-            z_flat_prev = solve_hillslope_diffusion(
-                gd, hillslope_indices, hillslope_to_reduced, hillslope_mask,
-                D_linear, Z_channel_flat, channel_mask_flat, bc_boundary_inds, bc_boundary_vals, U,
-            )
-            z_lin = z_flat_prev[hillslope_indices]
-            relief_hs = float(np.nanmax(z_lin) - np.nanmin(z_lin)) if np.isfinite(z_lin).any() else float("nan")
+            if solver == "newton" and z_init is not None:
+                # addendum 26: continuation; the linear solve would only be overwritten by z_init on the hillslope cells
+                z_flat_prev = np.full(n, np.nan)
+                z_flat_prev[hillslope_indices] = np.asarray(z_init, dtype=float)[hillslope_indices]
+                z_flat_prev[bc_boundary_inds] = bc_boundary_vals[bc_boundary_inds]
+                z_flat_prev[channel_mask_flat] = Z_channel_flat[channel_mask_flat]
+                relief_hs = float("nan")
+            else:
+                z_flat_prev = solve_hillslope_diffusion(
+                    gd, hillslope_indices, hillslope_to_reduced, hillslope_mask,
+                    D_linear, Z_channel_flat, channel_mask_flat, bc_boundary_inds, bc_boundary_vals, U,
+                )
+                z_lin = z_flat_prev[hillslope_indices]
+                relief_hs = float(np.nanmax(z_lin) - np.nanmin(z_lin)) if np.isfinite(z_lin).any() else float("nan")
 
             z_flat_new = z_flat_prev
             n_iter = 0
             if solver == "newton":
                 z0 = z_flat_prev
-                if z_init is not None:
-                    z0 = z_flat_prev.copy()
-                    z0[hillslope_indices] = np.asarray(z_init, dtype=float)[hillslope_indices]
                 system = HillslopeSystem(form, gd, hillslope_indices, hillslope_to_reduced, hillslope_mask, D_linear, S_c,
-                                         Z_channel_flat, channel_mask_flat, bc_boundary_vals, U, _compute_slopes)
+                                         Z_channel_flat, channel_mask_flat, bc_boundary_vals, U, _compute_slopes, clip=clip)
                 z_flat_new, newton_info = newton_solve(system, z0, newton_max_iter, newton_rtol, newton_utol)
                 newton_info["initial"] = "z_init" if z_init is not None else "linear"
                 n_iter = newton_info["n_iter"]

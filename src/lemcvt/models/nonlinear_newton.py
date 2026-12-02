@@ -59,13 +59,28 @@ ETA_MAX = 1e-2              # inexact-Newton forcing term: inner relative tolera
 ETA_MIN = 1e-12
 
 
-def d_eff(slopes: np.ndarray, D: float, S_c: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """``(D_eff, dD_eff/ds, clipped)``, D_eff with the Picard iteration's exact expressions."""
+CLIPS = ("flat", "tangent")
+
+
+def d_eff(slopes: np.ndarray, D: float, S_c: float, clip: str = "flat") -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """``(D_eff, dD_eff/ds, clipped)``, D_eff with the Picard iteration's exact expressions.
+
+    ``clip="flat"`` (addendum 9, the Picard iteration's clip): above ``CLIP`` S_c the ratio is held at ``CLIP`` and the derivative is
+    zero. ``clip="tangent"`` (addendum 26, N15): above the clip D_eff continues along its tangent at the clip, so the Jacobian keeps
+    pulling a clipped cell back; the two agree exactly wherever no cell is clipped, so an unclipped root is the same root, and a
+    root with clipped cells is ``no_steady_solution`` under either. Newton only; the Picard iteration keeps the flat clip.
+    """
+    if clip not in CLIPS:
+        raise ValueError(f"clip must be one of {CLIPS}, not {clip!r}")
     raw = slopes / S_c
     ratio = np.clip(raw, -CLIP, CLIP)
     De = D / (1 - ratio**2)
     clipped = raw > CLIP
     dD = np.where(clipped, 0.0, D * 2.0 * ratio / (S_c * (1.0 - ratio**2) ** 2))
+    if clip == "tangent" and clipped.any():
+        slope_at_clip = D * 2.0 * CLIP / (S_c * (1.0 - CLIP**2) ** 2)
+        De = np.where(clipped, De + slope_at_clip * (slopes - CLIP * S_c), De)
+        dD = np.where(clipped, slope_at_clip, dD)
     return De, dD, clipped
 
 
@@ -143,6 +158,8 @@ def slope_operators(gd: dict, hs: np.ndarray) -> tuple[csr_matrix, csr_matrix]:
         hi = _neighbours(gd, hs, *dhi)
         has_lo, has_hi = lo >= 0, hi >= 0
         cnt = has_lo.astype(float) + has_hi.astype(float)
+        if gd.get("noflux_outside"):
+            cnt = np.where(cnt > 0, 2.0, 0.0)       # the mirrored ghost of the model's slope stencil (addendum 26, N15)
         c = np.where(cnt > 0, 1.0 / (np.where(cnt > 0, cnt, 1.0) * h), 0.0)
         rows, cols, vals = [], [], []
         # g = c * (z_hi - z_c) [if hi] - c * (z_lo - z_c) [if lo]; the z_c terms cancel when both exist
@@ -170,7 +187,8 @@ def _G_matrix(form: str, gd: dict, hs: np.ndarray, hillslope_to_reduced: np.ndar
         is_hs = valid_n & hillslope_mask[nk_safe]
         dz = np.where(valid_n, z_flat[nk_safe] - zc, 0.0)
         if form == "centre":
-            diag += inv[axis] * np.where(valid_n, dz, -zc)      # invalid neighbour: ghost value 0 (v1)
+            # invalid neighbour: ghost value 0 (v1), or no flux with the domain option (addendum 23, N14; carried here by addendum 26)
+            diag += inv[axis] * np.where(valid_n, dz, 0.0 if gd.get("noflux_outside") else -zc)
         else:
             diag += inv[axis] * np.where(is_hs, 0.5, 1.0) * dz
             rows.append(ar[is_hs])
@@ -187,9 +205,12 @@ class HillslopeSystem:
 
     def __init__(self, form: str, gd: dict, hillslope_indices: np.ndarray, hillslope_to_reduced: np.ndarray, hillslope_mask: np.ndarray,
                  D: float, S_c: float, Z_channel_flat: np.ndarray, channel_mask_flat: np.ndarray, bc_boundary_vals: np.ndarray, U: float,
-                 compute_slopes):
+                 compute_slopes, clip: str = "flat"):
         if form not in FORMS:
             raise ValueError(f"form must be one of {FORMS}, not {form!r}")
+        if clip not in CLIPS:
+            raise ValueError(f"clip must be one of {CLIPS}, not {clip!r}")
+        self.clip = clip
         self.form, self.gd, self.hs, self.h2r, self.hmask = form, gd, np.asarray(hillslope_indices), hillslope_to_reduced, hillslope_mask
         self.D, self.S_c, self.Zc, self.cmask, self.bc_vals, self.U = float(D), float(S_c), Z_channel_flat, channel_mask_flat, bc_boundary_vals, float(U)
         self.compute_slopes = compute_slopes
@@ -199,7 +220,7 @@ class HillslopeSystem:
 
     def state(self, z_flat: np.ndarray) -> dict[str, Any]:
         s = self.compute_slopes(z_flat, self.hs)
-        De, dD, clipped = d_eff(s, self.D, self.S_c)
+        De, dD, clipped = d_eff(s, self.D, self.S_c, self.clip)
         M, b = assemble(self.form, self.gd, self.hs, self.h2r, self.hmask, De, self.Zc, self.cmask, self.bc_vals, self.U)
         F = M @ z_flat[self.hs] - b
         nb = float(np.linalg.norm(b))
@@ -223,6 +244,34 @@ class HillslopeSystem:
         dS = diags(ux) @ self.Gx + diags(uy) @ self.Gy
         G = _G_matrix(self.form, self.gd, self.hs, self.h2r, self.hmask, z_flat)
         return (st["M"] + G @ (diags(st["dD"]) @ dS)).tocsr()
+
+
+def flux_to_fixed(gd: dict, hillslope_indices: np.ndarray, hillslope_mask: np.ndarray, D_eff, z_flat: np.ndarray,
+                  Z_channel_flat: np.ndarray, channel_mask_flat: np.ndarray, bc_boundary_vals: np.ndarray) -> dict[str, Any]:
+    """The discrete flux form's sediment flux (m^3/yr) from the hillslope cells into each fixed (channel or boundary) cell, with the
+    face diffusivity of ``assemble_flux_system`` (``D_eff,i`` on a face to a fixed cell); invalid faces carry nothing (addendum 26).
+
+    Summing the hillslope equations ``sum_n inv_n Dface_in (z_n - z_i) + U = 0`` over every hillslope cell cancels every interior
+    face, so at a root of the residual ``sum(influx) = U * n_hillslope * dx * dy`` exactly: the mass check.
+    """
+    inv = {"x": gd["inv_dx2"], "y": gd["inv_dy2"]}
+    cell_area = gd["dx"] * gd["dy"]
+    hs = np.asarray(hillslope_indices)
+    n_h = hs.size
+    D = np.broadcast_to(np.asarray(D_eff, dtype=float), (n_h,)) if np.isscalar(D_eff) else np.asarray(D_eff, dtype=float)
+    zc = z_flat[hs]
+    influx = np.zeros(gd["n"])
+    for di, dj, axis in LAPLACIAN_OFFSETS:
+        nk = _neighbours(gd, hs, di, dj)
+        valid_n = nk >= 0
+        nk_safe = np.where(valid_n, nk, 0)
+        fixed = valid_n & ~hillslope_mask[nk_safe]
+        if not fixed.any():
+            continue
+        nkf = nk[fixed]
+        zf = np.where(channel_mask_flat[nkf], Z_channel_flat[nkf], bc_boundary_vals[nkf])
+        np.add.at(influx, nkf, D[fixed] * inv[axis] * (zc[fixed] - zf) * cell_area)
+    return {"influx": influx, "total": float(influx.sum()), "hillslope_area": float(n_h * cell_area), "n_hillslope": int(n_h)}
 
 
 def _step(J: csr_matrix, M: csr_matrix, F: np.ndarray, rel: float, method: str) -> tuple[np.ndarray, dict[str, Any]]:
@@ -257,7 +306,11 @@ def newton_solve(system: HillslopeSystem, z0_flat: np.ndarray, max_iter: int = N
     converged = False
     stop = "max_iter"
     n_iter = 0
-    for it in range(1, max_iter + 1):
+    if st["rel"] <= rtol:
+        # addendum 26: the initial iterate already satisfies the residual test (the linear limit, or a continuation from the
+        # same solution); before, the loop took one step of round-off size whose line search could fail
+        converged, stop = True, "tolerance_at_start"
+    for it in range(1, 1 if converged else max_iter + 1):
         ta = time.perf_counter()
         J = system.jacobian(z, st)
         tb = time.perf_counter()
@@ -293,7 +346,7 @@ def newton_solve(system: HillslopeSystem, z0_flat: np.ndarray, max_iter: int = N
             converged = True
             stop = "tolerance"
             break
-    info = {"solver": "newton", "form": system.form, "linear_solver": method, "n_iter": n_iter, "max_iter": max_iter, "rtol": rtol, "utol": utol, "converged": converged,
+    info = {"solver": "newton", "form": system.form, "clip": system.clip, "linear_solver": method, "n_iter": n_iter, "max_iter": max_iter, "rtol": rtol, "utol": utol, "converged": converged,
             "stop_reason": stop, "rel_residual": st["rel"], "max_abs_over_U": st["max_abs_over_U"], "frac_clipped": st["frac_clipped"],
             "outcome": classify(converged, st["frac_clipped"]), "n_hillslope": int(hs.size), "iterations": hist,
             "wall_s": time.perf_counter() - t0}
