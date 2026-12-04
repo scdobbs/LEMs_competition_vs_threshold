@@ -383,12 +383,19 @@ def fig5() -> None:
                         Line2D([], [], color="k", ls="--", lw=1.2, label="0.6 inside the bracket")], loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.005))
     fig.suptitle("Does each split model's own channel network settle?", y=1.0)
     fig.tight_layout(rect=(0, 0.03, 1, 0.99))
+    # the caption describes only the columns the figure has (Addendum 29 housekeeping)
+    has_lin, has_nl = any(k == "SCF" for k in runs), any(k in ("NSC", "NSCL") for k in runs)
+    lead = "One column per self-consistent run" if len(runs) > 1 else "One self-consistent run"
+    third = []
+    if has_lin:
+        third.append(("for the linear run, " if has_nl else "") + "the share of network cells that changed from the previous pass (a settled network is below the dashed 0.5 % line)")
+    if has_nl:
+        third.append(("for the nonlinear run, " if has_lin else "") + "the critical slope that gave a steady solution (the dashed line is the held value)")
     save(fig, "fig5_selfconsistent.png",
-         "One column per self-consistent run; nothing is re-fitted between passes. Each pass finds the channel heads on the model's own surface and solves the model again on that network. Top: the number of "
-         "channel cells. Second: the misfit to the lidar inside the M&D study area. Third: for the linear run, the share of network cells that changed from the previous pass (a settled network is below the "
-         "dashed 0.5 % line); for the nonlinear run, the critical slope that gave a steady solution (the dashed line is the held value). Bottom: the 67 hollows by class at each pass (green and purple are inside "
+         f"{lead}; nothing is re-fitted between passes. Each pass finds the channel heads on the model's own surface and solves the model again on that network. Top: the number of "
+         f"channel cells. Second: the misfit to the lidar inside the M&D study area. Third: {'; '.join(third)}. Bottom: the 67 hollows by class at each pass (green and purple are inside "
          "the field bracket; the dashed line is 0.6). A network that settles shows flat lines and bars that stop changing. All axes are linear.",
-         ". ".join(cap) + "." + nsc_note(tst))
+         ". ".join(cap) + ".")
 
 
 # ----------------------------------------------------------------------------- 6: A S^2 at the starts
