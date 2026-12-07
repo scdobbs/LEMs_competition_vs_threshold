@@ -85,7 +85,7 @@ The figure was rendered and looked at. One caption sentence was reworded after t
 
 - In every draw of all four cases, each split-model row has a higher accuracy at 50 m than each AD row. The order of the root of H is unchanged in every draw except 2 of 200 at the independent 20 m error.
 - The AD rows barely move: their heads are either everywhere (share-of-uplift) or mostly away from the mapped heads, so moving the mapped heads by 10 or 20 m changes little.
-- Moving the mapped heads lowers the split models' and the real landscape's hit rate and accuracy. At 10 m the medians fall by 0.03 to 0.10; at 20 m they are near 0.2 to 0.25 for the split models. The linear split model's values at the heads as picked (0.40 and 0.37) are above the 95th percentile of its moved values, and the other rows' are in the upper part of their ranges.
+- Moving the mapped heads lowers the split models' and the real landscape's hit rate and accuracy. At 10 m the medians fall by up to 0.10; at 20 m they are near 0.2 to 0.25 for the split models. The linear split model's values at the heads as picked (0.40 and 0.37) are above the 95th percentile of its moved values, and the other rows' are in the upper part of their ranges.
 - The root of H is steadier than the hit rate and accuracy: at 10 m its medians are within 4 m of the unmoved values for every row.
 - The field threshold falls when the heads are moved: a median of 813 m² at 10 m and about 690 m² at 20 m, against 876.3 m². At 10 m about 9 or 10 of the 67 picks land outside their own hollow in a draw, and 21 to 26 at 20 m; none leaves the study area.
 
