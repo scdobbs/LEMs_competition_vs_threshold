@@ -60,7 +60,7 @@ The figure was rendered and looked at. The labels of the left panel were moved b
 
 ## Appendix
 
-- Code: . Inputs: run  (, ). Outputs: , , .
-- Jobs on , 2 CPUs each: 55062898 (table and figure, 22 s), 55063177 (figure again, labels only). Under 0.05 core-hours in total.
+- Code: `reports/v2/scripts/a33b_hitrate.py`. Inputs: run `20261207T181354Z_a33_ttv_ad_heads_all_heads` (`heads/dist_<row>.npy`, `heads/misfit.json`). Outputs: `<run>/hitrate/table.json`, `table.md`, `caption.json`.
+- Jobs on `serc`, 2 CPUs each: 55062898 (table and figure, 22 s), 55063177 (figure again, labels only). Under 0.05 core-hours in total.
 - Heads are the rule's seeds; for the share-of-uplift rule and the minimum-area row they are the upper ends of the channel cells, as in Addendum 33.
 - The barred layers were not read. Nothing was merged or tagged.
