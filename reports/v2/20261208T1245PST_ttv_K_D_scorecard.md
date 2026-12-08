@@ -13,6 +13,8 @@ Input: `$GROUP_HOME/lemcvt_results/20261208T192125Z_a34b_ttv_K_D_recovery/measur
 
 **Revised again, 13:35 PST (paste a34c-4).** Figure 1 is now two panels, ridge crests and hillslope steepness, with one dot per model and its value beside it. The intervals, the field bars and the interpolation are in Table 1 and the notes, not on the figure. The three-row figure is kept as `figures/a34c/fig1_scorecard_3rows.png` (section 3.1). New captions are "What it shows" only; the kept figures and Figure 2 keep the captions they had. No number changed.
 
+**Revised again, 13:45 PST (paste a34c-5).** Each scorecard row now carries a shaded relief of the model's surface in one 400 m window. Figure 1 is the three models at the field's K and D; a new Figure 3 is the fitted models. The two-panel figure is kept as `figures/a34c/fig1_scorecard_2panels.png` (section 3.1). Stored surfaces only; no number changed.
+
 Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median over the surface's own crest cells inside the M&D study area. **Hillslope gradient**: the gradient of the surface smoothed at 2 m, median over interior hillslope cells inside the study area, valley floor excluded. **K₀**: the channel coefficient from the lidar's channel profiles. **Heimsath's D**: 0.0025 m²/yr, measured where ridgetops lower at 35 m/Myr, so D/U = 71 m. **Match**: the model's 68 % interval overlaps the field value's 68 % interval.
 
 ## 1. Summary
@@ -56,13 +58,29 @@ Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median
 
 ![Figure 1. With the field's K and D, which model looks like the real landscape?](figures/a34c/fig1_scorecard.png)
 
-*What it shows.* With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests 0.96×, steepness 0.95×). The linear split model has the crests (1.02×) but hillslopes 2.0× as steep; the AD model forms no ridges and is 9.1× as steep.
+*What it shows.* With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests 0.96×, steepness 0.95×). The linear split model has the crests (1.02×) but hillslopes 2.0× as steep; the AD model has too few ridge crests to measure and is 9.1× as steep.
+
+![Figure 3. When K and D are fitted, can any model look like the real landscape?](figures/a34c/fig3_scorecard_fitted.png)
+
+*What it shows.* No fitted model matches the lidar on both: the AD model's crests are 4.2× (1 m) and 2.8× (8 m) as sharp with K 8.6 and 2.3 × the field's, and the linear split model's are 0.24×. The nonlinear split model with K fitted is the nearest (crests 1.45×, steepness 1.08×).
+
+**The shaded-relief window.** The same 400 m square in every row of both figures, wholly inside the M&D study area: easting 539,680 to 540,080 m, northing 4,190,598 to 4,190,998 m (EPSG:6339, NAD83(2011) UTM zone 10N); rows 580 to 979 and columns 520 to 919 of the 1 m domain lattice. I chose it by eye from the lidar's relief, out of six candidates, for its several ridges and hollows and the heads of the channels that meet near its centre. Sun from the northwest (azimuth 315°, altitude 45°), no vertical exaggeration, one grey scale from 0 to 1 for every panel. No M&D channel layer is drawn or read; only the study-area polygon was used, to check the window is inside it.
+
+Notes on the relief panels.
+
+- **The AD panel in Figure 1 is black, and that is the surface, not a fault.** At the field's K and D the AD surface in this window is one slope facing away from the light, with 1,658 m of relief against the lidar's 169 m; every cell of it shades to zero under the common sun and scale. The panel says so in words. A different sun or a stretched scale would show texture but would break the "same sun, same scale" rule, so I did not use one.
+- **The nonlinear split panel in Figure 1 is the stored run at D 0.005 (D/U 77 m),** the stored run nearest 71 m; its dots are the values interpolated to 71 m, as before. The row label says so.
+- **The linear split panel in Figure 1 is the stored 35 m/Myr surface,** which is the same surface as D/U 71 m at 65 m/Myr (the notes to Table 2).
+- **The AD panel fitted at 8 m in Figure 3 is drawn on its own 8 m grid,** not resampled; its dots are the values measured after interpolation to 1 m (Table 2).
+- **The nonlinear split panel in Figure 3** is the stored surface at K = 0.95 K₀, the one nearest the fitted 0.934 K₀.
+- **Linear split crests in Figure 3 (0.24×) are off the axis,** drawn as an arrow at the left edge with the value.
+- **The lidar row's dots** sit on 1 by definition and carry no value label.
 
 What is not on the figure:
 
 - **The nonlinear split values are interpolated,** 67 % of the way in log D between the stored runs at D 0.004 and 0.005 (Table 2 has both). No stored run sits at D/U 71 m.
 - **The 68 % intervals** are in Table 1. By the overlap rule the linear and nonlinear crests match the lidar's, and no model's steepness does; the nonlinear model's interval ends at 0.96 against a field bar that starts at 0.97.
-- **"No ridges formed"** is the directive's wording for the AD row. Measured: the crest rule finds 16 crest cells in 3 segments on the AD surface against the lidar's 1,654 in 311.
+- **"Too few ridge crests to measure"** in the AD row: the crest rule finds 16 crest cells in 3 segments on the AD surface against the lidar's 1,654 in 311.
 
 **Table 1. The three rows of Figure 1,** each at K₀ and Heimsath's D/U of 71 m (D = 0.0046 m²/yr at 65 m/Myr), with each model's 68 % interval in brackets. Closer to 1 is better.
 
@@ -89,6 +107,10 @@ What is not on the figure:
 | Nonlinear split model, stored run used in the interpolation, D 0.005 (table only) | 0.005 (held) | 77 | 1.00 (held) | 0.89 (0.71 to 0.91) | 0.93 (0.92 to 0.94) | K | no |
 
 ### 3.1 Earlier versions of Figure 1, kept for the record
+
+![The two-panel scorecard, dots only.](figures/a34c/fig1_scorecard_2panels.png)
+
+*What it shows.* With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests 0.96×, steepness 0.95×). The linear split model has the crests (1.02×) but hillslopes 2.0× as steep; the AD model forms no ridges and is 9.1× as steep.
 
 ![The three-row scorecard, with 68 % intervals and field bars.](figures/a34c/fig1_scorecard_3rows.png)
 
@@ -149,7 +171,7 @@ Notes on the rows.
 
 ## 7. Figures checked
 
-I rendered and looked at all four figures. The two-panel Figure 1 was redrawn once: the 9.1× label ran past the right edge of the steepness panel, so labels of values above 5 now sit to the left of the dot. No labels overlap; both panels share the axis 0.5 to 10. The three-row and ten-row figures are as checked before, redrawn under their kept names. Figure 2 is as before.
+I rendered and looked at all six figures. Figures 1 and 3 were redrawn once. In the first drawing the AD relief panel of Figure 1 was plain black with no explanation, the tick labels "10" and "0.5" of the two dot panels ran together, and the arrow for the off-axis 0.24× was too small to see; the panel now carries a note, the dot panels are further apart and the arrow is larger. The relief panels are the same window in every row (the channels meeting near the centre are in the same place in the lidar and split-model panels) and are readable at page width: each is about 1.5 inches square on an 8.4 inch figure. The 50 m bar is on the lidar panel only. The kept earlier figures are as checked before, redrawn under their kept names. Figure 2 is as before.
 
 ## 8. Choices made
 
@@ -163,7 +185,7 @@ I rendered and looked at all four figures. The two-panel Figure 1 was redrawn on
 
 ## 9. Files and jobs
 
-- Scripts: `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all four figures, the table).
-- Figures: `reports/v2/figures/a34c/fig1_scorecard.png` (two panels), `fig1_scorecard_3rows.png`, `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
-- Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). The figures were drawn from the stored numbers in a few seconds on the login node.
+- Scripts: `reports/v2/scripts/a34c_tiles.py` (cuts the stored surfaces to the study-area box for the relief panels), `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all six figures, the table).
+- Figures: `reports/v2/figures/a34c/fig1_scorecard.png` and `fig3_scorecard_fitted.png` (with landscapes), `fig1_scorecard_2panels.png`, `fig1_scorecard_3rows.png`, `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
+- Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). 55197649 `a34c_tiles` (24 s: loads eight stored surfaces and cuts them, nothing measured). The figures were drawn from the stored numbers and that small file in a few seconds on the login node.
 - Nothing reads the `channels` or `channel_heads` layers of `md1989_fig3.gpkg`.

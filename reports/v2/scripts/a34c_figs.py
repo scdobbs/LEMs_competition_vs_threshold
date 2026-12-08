@@ -20,6 +20,8 @@ Figure 1 itself (paste a34c-3) is the simple scorecard: the three models at K0 a
 the ten-row figure above is kept as fig1_scorecard_full.png.
 Paste a34c-4 replaced it again with a two-panel figure (one dot per model per panel, no bars or intervals, caption "What it shows"
 only); the three-row figure is kept as fig1_scorecard_3rows.png.
+Paste a34c-5 added a shaded-relief panel to each row (one window, WINDOW, from <A34C run>/tiles/surfaces_bbox.npz, a34c_tiles.py) and a
+second figure of the fitted models, fig3_scorecard_fitted.png; the two-panel figure is kept as fig1_scorecard_2panels.png.
 Writes reports/v2/figures/a34c/ and <A34C run>/post/{captions.json, table.md}.
 """
 from __future__ import annotations
@@ -37,6 +39,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch, Rectangle  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from a17_common import hillshade  # noqa: E402
 from a23_common import RESULTS_ROOT, a23_run_dir, dump, load_json  # noqa: E402
 from a34_common import D_FIELD, REPO, U_CHANNEL, U_RIDGE  # noqa: E402
 from a34c_measure import A34B_RUN, run_dir  # noqa: E402
@@ -46,7 +49,9 @@ plt.rcParams.update({"font.size": 9.5, "axes.titlesize": 10.5, "axes.labelsize":
 K_C, CREST_C, GRAD_C = "#2166ac", "#b2182b", "#d95f02"
 XLIM = (0.2, 10.0)
 MIN_CREST = 50
+WINDOW = (580, 520, 400)      # the shaded-relief window: first row, first column on the 1 m domain lattice, side in m
 CAPTIONS: dict[str, dict[str, str]] = {}
+RELIEF_NOTES: dict[str, tuple[float, float, float]] = {}
 
 
 def num(x: float | None) -> str:
@@ -327,9 +332,111 @@ def main() -> None:
             ax.spines[s].set_visible(False)
     fig.suptitle("With the field's K and D, which model looks like the real landscape?", y=1.0)
     fig.tight_layout(rect=(0, 0.02, 1, 0.97), w_pad=3.0)
-    save(fig, "fig1_scorecard.png", "",
+    save(fig, "fig1_scorecard_2panels.png", "",
          f"With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests {times(nl['ratio']['crest'][0])}, steepness {times(nl['ratio']['gradient'][0])}). "
          f"The linear split model has the crests ({times(ls_['ratio']['crest'][0])}) but hillslopes {times(ls_['ratio']['gradient'][0])} as steep; the AD model forms no ridges and is {times(ad['ratio']['gradient'][0])} as steep.", y=0.0)
+
+    # ---- figures 1 and 3 with landscapes (paste a34c-5): each row is a model's shaded relief in one window, then its two dots
+    T = np.load(os.path.join(run_dir(), "tiles", "surfaces_bbox.npz"))
+    wr, wc = WINDOW[0] - int(T["box"][0]), WINDOW[1] - int(T["box"][2])
+    assert T["poly"][wr:wr + WINDOW[2], wc:wc + WINDOW[2]].all(), "the window is not wholly inside the M&D study area"
+    wx0, wy1 = float(T["origin"][0]) + WINDOW[1], float(T["origin"][1]) - WINDOW[0]      # upper-left corner of the window
+
+    def relief(key: str):
+        """Hillshade of the window (same sun for every surface) and its extent in metres from the window's upper-left corner."""
+        if key == "AD_8m_own_grid":
+            x8, y8 = (float(v) for v in T["origin8"])
+            j0, j1 = int(np.floor((wx0 - x8) / 8)) - 1, int(np.ceil((wx0 + WINDOW[2] - x8) / 8)) + 1
+            i0, i1 = int(np.floor((y8 - wy1) / 8)) - 1, int(np.ceil((y8 - wy1 + WINDOW[2]) / 8)) + 1
+            hs = hillshade(T[key][i0:i1, j0:j1].astype(float), 8.0)
+            return hs, (x8 + 8 * j0 - wx0, x8 + 8 * j1 - wx0, y8 - 8 * i1 - wy1 + WINDOW[2], y8 - 8 * i0 - wy1 + WINDOW[2])
+        pad = 2
+        hs = hillshade(T[key][wr - pad:wr + WINDOW[2] + pad, wc - pad:wc + WINDOW[2] + pad].astype(float), 1.0)
+        return hs[pad:-pad, pad:-pad], (0, WINDOW[2], 0, WINDOW[2])
+
+    def landscape_card(name: str, title: str, card: list[tuple[str, str, str, float | None, float | None]], what_l: str) -> None:
+        nr = len(card)
+        fig = plt.figure(figsize=(8.4, 1.92 * nr + 0.9))
+        gs = fig.add_gridspec(nr, 4, width_ratios=(1.15, 1.0, 1.2, 1.2), left=0.01, right=0.975, top=1 - 0.95 / (1.92 * nr + 0.9), bottom=0.62 / (1.92 * nr + 0.9), hspace=0.07, wspace=0.2)
+        for i, (lab, sub, key, vc, vg) in enumerate(card):
+            axl = fig.add_subplot(gs[i, 0])
+            axl.axis("off")
+            axl.text(0.97, 0.56 if sub else 0.5, lab, ha="right", va="bottom" if sub else "center", fontsize=9.5, transform=axl.transAxes)
+            if sub:
+                axl.text(0.97, 0.5, sub, ha="right", va="top", fontsize=8.5, color="0.3", transform=axl.transAxes)
+            axr = fig.add_subplot(gs[i, 1])
+            hs, ext = relief(key)
+            axr.imshow(hs, cmap="gray", vmin=0, vmax=1, extent=ext, interpolation="nearest")
+            axr.set_xlim(0, WINDOW[2])
+            axr.set_ylim(0, WINDOW[2])
+            axr.set_xticks([])
+            axr.set_yticks([])
+            if np.nanmean(hs) < 0.05:
+                # a panel that is black under the common sun and scale: say why (one face sloping away from the light)
+                zw = T[key][wr:wr + WINDOW[2], wc:wc + WINDOW[2]]
+                zl = T["lidar"][wr:wr + WINDOW[2], wc:wc + WINDOW[2]]
+                RELIEF_NOTES[key] = (float(np.nanmax(zw) - np.nanmin(zw)), float(np.nanmax(zl) - np.nanmin(zl)), float(np.nanmean(hs == 0)))
+                axr.text(WINDOW[2] / 2, WINDOW[2] / 2, f"one slope facing away\nfrom the light:\n{RELIEF_NOTES[key][0]:,.0f} m of relief here\n(lidar: {RELIEF_NOTES[key][1]:,.0f} m)", ha="center", va="center", fontsize=8, color="w")
+            if i == 0:
+                axr.plot([25, 75], [22, 22], color="w", lw=5, solid_capstyle="butt")
+                axr.plot([25, 75], [22, 22], color="k", lw=2.5, solid_capstyle="butt")
+                axr.text(50, 34, "50 m", ha="center", va="bottom", fontsize=8, color="k", bbox={"facecolor": "w", "edgecolor": "none", "pad": 1.2, "alpha": 0.85})
+                axr.set_title("Shaded relief", fontsize=10.5, pad=20)
+            for j, (v, ttl) in enumerate(((vc, "Ridge crests"), (vg, "Hillslope steepness"))):
+                ax = fig.add_subplot(gs[i, 2 + j])
+                if v is None:
+                    ax.text(1.12, 0, "too few ridge crests\nto measure", ha="left", va="center", fontsize=9, color="0.15")
+                elif v < 0.5 or v > 10.0:
+                    xe = 0.515 if v < 0.5 else 9.7
+                    ax.annotate("", xy=(xe, 0), xytext=(xe * 1.45 if v < 0.5 else xe / 1.45, 0), arrowprops={"arrowstyle": "-|>", "color": K_C, "lw": 2.2, "mutation_scale": 16}, zorder=5)
+                    ax.text(xe * 1.52 if v < 0.5 else xe / 1.52, 0, times(v), ha="left" if v < 0.5 else "right", va="center", fontsize=9.5, color="0.15")
+                else:
+                    ax.plot(v, 0, marker="o", color=K_C, ms=10, ls="none", zorder=4)
+                    if i > 0:
+                        left = v < 1 or v > 5
+                        ax.annotate(times(v), (v, 0), xytext=(-9, 0) if left else (9, 0), textcoords="offset points", ha="right" if left else "left", va="center", fontsize=9.5, color="0.15")
+                ax.axvline(1.0, color="k", lw=1.2, zorder=2)
+                ax.set_xscale("log")
+                ax.set_xlim(0.5, 10.0)
+                ax.set_ylim(-1, 1)
+                ax.set_xticks([0.5, 1, 2, 5, 10])
+                ax.set_xticklabels(["0.5", "1", "2", "5", "10"] if i == nr - 1 else [])
+                ax.minorticks_off()
+                ax.set_yticks([])
+                ax.grid(axis="x", color="0.9", zorder=0)
+                for s in ("top", "right", "left"):
+                    ax.spines[s].set_visible(False)
+                if i < nr - 1:
+                    ax.spines["bottom"].set_visible(False)
+                    ax.tick_params(axis="x", length=0)
+                else:
+                    ax.set_xlabel("model ÷ lidar")
+                if i == 0:
+                    ax.set_title(ttl, fontsize=10.5, pad=20)
+                    ax.text(1.0, 1.04, "matches the real landscape", ha="center", va="bottom", fontsize=8.5)
+        fig.suptitle(title, y=0.997)
+        save(fig, name, "", what_l, y=0.012)
+
+    def ratios(key: str) -> tuple[float | None, float]:
+        r = by[key]
+        return r["ratio"]["crest"][0], r["ratio"]["gradient"][0]
+
+    def kx(key: str) -> str:
+        v = by[key]["q"]["K_over_K0"]
+        return f"K {v:.1f} × field" if v >= 1.95 else f"K {v:.2f} × field"
+
+    lid_row = ("Real landscape\n(lidar)", "", "lidar", 1.0, 1.0)
+    landscape_card("fig1_scorecard.png", "With the field's K and D, which model looks like the real landscape?",
+                   [lid_row, ("AD", "", "AD_scaled", *ratios("AD_scaled")), ("Linear split", "", "LS_scaled", *ratios("LS_scaled")),
+                    ("Nonlinear split", "relief: the stored run at\nD/U 77 m, the nearest", "NL_D0.0050", *ratios("NL_heim"))],
+                   f"With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests {times(nl['ratio']['crest'][0])}, steepness {times(nl['ratio']['gradient'][0])}). "
+                   f"The linear split model has the crests ({times(ls_['ratio']['crest'][0])}) but hillslopes {times(ls_['ratio']['gradient'][0])} as steep; the AD model has too few ridge crests to measure and is {times(ad['ratio']['gradient'][0])} as steep.")
+    fit = {k: ratios(k) for k in ("AD_1m", "AD_8m", "LS_fit", "NL_Kcheck")}
+    landscape_card("fig3_scorecard_fitted.png", "When K and D are fitted, can any model look like the real landscape?",
+                   [lid_row, ("AD, K and D fitted\nat 1 m", kx("AD_1m"), "AD_1m", *fit["AD_1m"]), ("AD, K and D fitted\nat 8 m", kx("AD_8m"), "AD_8m_own_grid", *fit["AD_8m"]),
+                    ("Linear split,\nK and D fitted", kx("LS_fit"), "LS_fit", *fit["LS_fit"]), ("Nonlinear split,\nK fitted (D 0.003)", kx("NL_Kcheck"), "NL_Kcheck", *fit["NL_Kcheck"])],
+                   f"No fitted model matches the lidar on both: the AD model's crests are {times(fit['AD_1m'][0])} (1 m) and {times(fit['AD_8m'][0])} (8 m) as sharp with K {by['AD_1m']['q']['K_over_K0']:.1f} and {by['AD_8m']['q']['K_over_K0']:.1f} × the field's, "
+                   f"and the linear split model's are {times(fit['LS_fit'][0])}. The nonlinear split model with K fitted is the nearest (crests {times(fit['NL_Kcheck'][0])}, steepness {times(fit['NL_Kcheck'][1])}).")
 
     # ---- figure 2
     lad = sorted((q for q in per.values() if q.get("ladder")), key=lambda q: q["D"])
@@ -381,7 +488,7 @@ def main() -> None:
     os.makedirs(os.path.join(run_dir(), "post"), exist_ok=True)
     open(os.path.join(run_dir(), "post", "table.md"), "w").write("\n".join(t) + "\n")
     dump(CAPTIONS, os.path.join(run_dir(), "post", "captions.json"))
-    dump({"bands": bands, "spreads": spreads, "missing": missing, "notes": notes, "matches": {r["full"]: r["match"] for r in all_rows}, "interp_t": {k: v["t"] for k, v in extra.items()}, "boot": {k: B[k] for k in B if k != "per_surface"}}, os.path.join(run_dir(), "post", "bands.json"))
+    dump({"bands": bands, "spreads": spreads, "missing": missing, "notes": notes, "matches": {r["full"]: r["match"] for r in all_rows}, "interp_t": {k: v["t"] for k, v in extra.items()}, "relief_notes": RELIEF_NOTES, "window": {"row0": WINDOW[0], "col0": WINDOW[1], "side_m": WINDOW[2], "x_min": wx0, "x_max": wx0 + WINDOW[2], "y_min": wy1 - WINDOW[2], "y_max": wy1}, "boot": {k: B[k] for k in B if k != "per_surface"}}, os.path.join(run_dir(), "post", "bands.json"))
     print("\n".join(t))
     print("bands", bands, "missing", missing, "notes", notes)
 
