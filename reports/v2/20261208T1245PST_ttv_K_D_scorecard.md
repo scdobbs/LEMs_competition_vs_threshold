@@ -15,6 +15,8 @@ Input: `$GROUP_HOME/lemcvt_results/20261208T192125Z_a34b_ttv_K_D_recovery/measur
 
 **Revised again, 13:45 PST (paste a34c-5).** Each scorecard row now carries a shaded relief of the model's surface in one 400 m window. Figure 1 is the three models at the field's K and D; a new Figure 3 is the fitted models. The two-panel figure is kept as `figures/a34c/fig1_scorecard_2panels.png` (section 3.1). Stored surfaces only; no number changed.
 
+**Revised again, 14:00 PST (3D views).** The landscape panels of Figures 1 and 3 are now oblique 3D views coloured by elevation, in the manner of Figure 4 of the manuscript, so that the AD surface at the field's K and D can be seen. The shaded-relief versions are kept as `fig1_scorecard_hillshade.png` and `fig3_scorecard_fitted_hillshade.png`. Same window, stored surfaces only; no number changed.
+
 Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median over the surface's own crest cells inside the M&D study area. **Hillslope gradient**: the gradient of the surface smoothed at 2 m, median over interior hillslope cells inside the study area, valley floor excluded. **K₀**: the channel coefficient from the lidar's channel profiles. **Heimsath's D**: 0.0025 m²/yr, measured where ridgetops lower at 35 m/Myr, so D/U = 71 m. **Match**: the model's 68 % interval overlaps the field value's 68 % interval.
 
 ## 1. Summary
@@ -64,11 +66,16 @@ Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median
 
 *What it shows.* No fitted model matches the lidar on both: the AD model's crests are 4.2× (1 m) and 2.8× (8 m) as sharp with K 8.6 and 2.3 × the field's, and the linear split model's are 0.24×. The nonlinear split model with K fitted is the nearest (crests 1.45×, steepness 1.08×).
 
-**The shaded-relief window.** The same 400 m square in every row of both figures, wholly inside the M&D study area: easting 539,680 to 540,080 m, northing 4,190,598 to 4,190,998 m (EPSG:6339, NAD83(2011) UTM zone 10N); rows 580 to 979 and columns 520 to 919 of the 1 m domain lattice. I chose it by eye from the lidar's relief, out of six candidates, for its several ridges and hollows and the heads of the channels that meet near its centre. Sun from the northwest (azimuth 315°, altitude 45°), no vertical exaggeration, one grey scale from 0 to 1 for every panel. No M&D channel layer is drawn or read; only the study-area polygon was used, to check the window is inside it.
+**The window.** The same 400 m square in every row of both figures, wholly inside the M&D study area: easting 539,680 to 540,080 m, northing 4,190,598 to 4,190,998 m (EPSG:6339, NAD83(2011) UTM zone 10N); rows 580 to 979 and columns 520 to 919 of the 1 m domain lattice. I chose it by eye from the lidar's relief, out of six candidates, for its several ridges and hollows and the heads of the channels that meet near its centre.
 
-Notes on the relief panels.
+**The oblique views.** Each panel is the window seen from the south-east (32° above the horizon), shaded with the sun from the northwest (azimuth 315°, altitude 45°) and coloured by its own elevation range, which the small colour bar gives in metres. Heights are true to scale, with no vertical exaggeration, in every panel but one: where the relief is more than 0.6 of the window's side the height is compressed to 0.6 and the panel says by how much. The 50 m bar is on the lidar panel only.
 
-- **The AD panel in Figure 1 is black, and that is the surface, not a fault.** At the field's K and D the AD surface in this window is one slope facing away from the light, with 1,658 m of relief against the lidar's 169 m; every cell of it shades to zero under the common sun and scale. The panel says so in words. A different sun or a stretched scale would show texture but would break the "same sun, same scale" rule, so I did not use one.
+No M&D channel layer is drawn or read; only the study-area polygon was used, to check the window is inside it.
+
+Notes on the landscape panels.
+
+- **The AD panel in Figure 1 is one smooth ramp.** At the field's K and D the AD surface in this window climbs from 6,021 to 7,679 m, 1,658 m of relief against the lidar's 169 m, with no ridges or hollows on it. Its height is drawn compressed 6.9 × to fit; the other panels are at true scale. In the shaded-relief version the same panel was black, because the whole slope faces away from the light.
+- **Colour is each panel's own elevation range,** as in the manuscript's figure, so the same colour is not the same elevation from row to row; the colour bars carry the numbers.
 - **The nonlinear split panel in Figure 1 is the stored run at D 0.005 (D/U 77 m),** the stored run nearest 71 m; its dots are the values interpolated to 71 m, as before. The row label says so.
 - **The linear split panel in Figure 1 is the stored 35 m/Myr surface,** which is the same surface as D/U 71 m at 65 m/Myr (the notes to Table 2).
 - **The AD panel fitted at 8 m in Figure 3 is drawn on its own 8 m grid,** not resampled; its dots are the values measured after interpolation to 1 m (Table 2).
@@ -171,10 +178,11 @@ Notes on the rows.
 
 ## 7. Figures checked
 
-I rendered and looked at all six figures. Figures 1 and 3 were redrawn once. In the first drawing the AD relief panel of Figure 1 was plain black with no explanation, the tick labels "10" and "0.5" of the two dot panels ran together, and the arrow for the off-axis 0.24× was too small to see; the panel now carries a note, the dot panels are further apart and the arrow is larger. The relief panels are the same window in every row (the channels meeting near the centre are in the same place in the lidar and split-model panels) and are readable at page width: each is about 1.5 inches square on an 8.4 inch figure. The 50 m bar is on the lidar panel only. The kept earlier figures are as checked before, redrawn under their kept names. Figure 2 is as before.
+I rendered and looked at all eight figures. The 3D versions of Figures 1 and 3 were redrawn twice: in the first drawing the views were cut off at the panel edges and the 50 m bar was missing; in the second the bar's label was hidden under the next row, so the bar moved to the front-left edge. Every row shows the same window from the same viewpoint (the valley that drains to the front corner is in the same place in each), the views are readable at page width, and the colour bars do not cover the labels. One blemish is left: the right corner of some surfaces touches its colour bar. The shaded-relief versions and the other kept figures are as checked before, redrawn under their kept names. Figure 2 is as before.
 
 ## 8. Choices made
 
+- **3D views:** I had no code for the manuscript's Figure 4 insets, so I matched their look from the figure itself (oblique view, terrain colours by elevation, shading). I kept the 400 m window of the previous paste; the manuscript showed whole tiles. I chose true vertical scale so that steepness can be compared by eye between rows, and compressed only the one surface that would not fit.
 - **Value labels on the two-panel figure:** one decimal from 2.0 up, two below, so 1.02 and 0.96 can be told apart.
 - **AD crest marker on the three-row figure:** the paste asks for two markers per row. The AD surface has 16 crest cells, under my floor of 50, so its row has one marker and a note. Drawing its 0.96 would read as a match.
 - **Row labels on the three-row figure** carry the model name only; D/U 71 m is in the caption and Table 1.
@@ -185,7 +193,7 @@ I rendered and looked at all six figures. Figures 1 and 3 were redrawn once. In 
 
 ## 9. Files and jobs
 
-- Scripts: `reports/v2/scripts/a34c_tiles.py` (cuts the stored surfaces to the study-area box for the relief panels), `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all six figures, the table).
-- Figures: `reports/v2/figures/a34c/fig1_scorecard.png` and `fig3_scorecard_fitted.png` (with landscapes), `fig1_scorecard_2panels.png`, `fig1_scorecard_3rows.png`, `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
-- Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). 55197649 `a34c_tiles` (24 s: loads eight stored surfaces and cuts them, nothing measured). The figures were drawn from the stored numbers and that small file in a few seconds on the login node.
+- Scripts: `reports/v2/scripts/a34c_tiles.py` (cuts the stored surfaces to the study-area box for the relief panels), `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all eight figures, the table).
+- Figures: `reports/v2/figures/a34c/fig1_scorecard.png` and `fig3_scorecard_fitted.png` (with 3D views), `fig1_scorecard_hillshade.png` and `fig3_scorecard_fitted_hillshade.png` (the same with shaded relief), `fig1_scorecard_2panels.png`, `fig1_scorecard_3rows.png`, `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
+- Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). 55197649 `a34c_tiles` (24 s: loads eight stored surfaces and cuts them, nothing measured). 55198039, 55198127 and 55198344 `a34c_figs` (about 1 min each: the figure script, run as a job because the 3D drawing is heavier; the second and third were layout changes). Before the 3D views the figures were drawn from the stored numbers and that small file in a few seconds on the login node.
 - Nothing reads the `channels` or `channel_heads` layers of `md1989_fig3.gpkg`.
