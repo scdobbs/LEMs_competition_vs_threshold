@@ -53,7 +53,8 @@ WINDOW = (580, 520, 400)      # the shaded-relief window: first row, first colum
 CAPTIONS: dict[str, dict[str, str]] = {}
 RELIEF_NOTES: dict[str, tuple[float, float, float]] = {}
 OBLIQUE_NOTES: dict[str, dict[str, float]] = {}
-Z_CAP = 0.6      # the tallest an oblique panel is drawn, as a fraction of the window's side
+OBL_ELEV, OBL_AZIM = 32.0, -55.0      # the oblique views: camera elevation and azimuth (from the south-east)
+OBL_W_IN, OBL_AX_IN = 1.45, 1.6      # width of the window's footprint on the page, and side of the square 3D axes, in inches
 
 
 def num(x: float | None) -> str:
@@ -370,46 +371,74 @@ def main() -> None:
         X, Y = np.meshgrid(np.arange(n) + 0.5, n - (np.arange(n) + 0.5))
         return X, Y, T[key][wr:wr + n, wc:wc + n].astype(float), 1.0
 
+    def oblique_height_in(key: str) -> float:
+        """Height on the page, in inches, of the window's oblique view at true vertical scale, the footprint being OBL_W_IN wide."""
+        Z = window_mesh(key)[2]
+        az, el = np.deg2rad(abs(OBL_AZIM)), np.deg2rad(OBL_ELEV)
+        foot = WINDOW[2] * (np.sin(az) + np.cos(az))
+        return OBL_W_IN * (foot * np.sin(el) + float(np.nanmax(Z) - np.nanmin(Z)) * np.cos(el)) / foot
+
     def oblique(fig, spec, key: str, scale_bar: bool) -> None:
         """An oblique view of the window in the manner of the manuscript's Figure 4: coloured by the panel's own elevation range,
-        shaded with the sun from the northwest, seen from the south-east. Heights are true to scale (no vertical exaggeration)
-        unless the relief is more than Z_CAP of the window's side, when the height is compressed to Z_CAP and the panel says so."""
+        shaded with the sun from the northwest, seen from the south-east in an orthographic projection. Every panel is drawn at
+        the same horizontal scale and at true vertical scale (no vertical exaggeration, no compression), so heights can be compared
+        between rows; a surface with more relief makes a taller row."""
         from matplotlib.colors import LightSource, Normalize
+        from mpl_toolkits.mplot3d import proj3d
         X, Y, Z, cell = window_mesh(key)
         zlo, zhi = float(np.nanmin(Z)), float(np.nanmax(Z))
-        rel = (zhi - zlo) / WINDOW[2]
-        zr = min(rel, Z_CAP)
+        zr = (zhi - zlo) / WINDOW[2]
         norm = Normalize(zlo, zhi)
-        rgb = LightSource(315, 45).shade(Z, cmap=plt.get_cmap("terrain"), norm=norm, vert_exag=zr / rel, dx=cell, dy=cell, blend_mode="soft")
+        rgb = LightSource(315, 45).shade(Z, cmap=plt.get_cmap("terrain"), norm=norm, vert_exag=1.0, dx=cell, dy=cell, blend_mode="soft")
         st = 2 if cell == 1.0 else 1
-        ax = fig.add_subplot(spec, projection="3d", computed_zorder=False)
+        # a square axes of OBL_AX_IN inches centred in the row's cell; the surface may extend beyond it (clipping is off)
+        cell_pos = spec.get_position(fig)
+        fw, fh = fig.get_size_inches()
+        cx, cy = (cell_pos.x0 + cell_pos.x1) / 2, (cell_pos.y0 + cell_pos.y1) / 2
+        ax = fig.add_axes((cx - OBL_AX_IN / fw / 2, cy - OBL_AX_IN / fh / 2, OBL_AX_IN / fw, OBL_AX_IN / fh), projection="3d", proj_type="ortho", computed_zorder=False)
         sf = ax.plot_surface(X[::st, ::st], Y[::st, ::st], Z[::st, ::st], facecolors=rgb[::st, ::st][:-1, :-1], rstride=1, cstride=1, linewidth=0, antialiased=False, shade=False)
         ax.set_xlim(0, WINDOW[2])
         ax.set_ylim(0, WINDOW[2])
         ax.set_zlim(zlo, zhi)
         sf.set_clip_on(False)
-        ax.set_box_aspect((1, 1, zr), zoom=1.22 if zr < 0.5 else 0.98)
-        ax.view_init(elev=32, azim=-55)
+        ax.view_init(elev=OBL_ELEV, azim=OBL_AZIM)
         ax.set_axis_off()
+
+        def footprint_px(zoom: float) -> tuple[float, float]:
+            ax.set_box_aspect((1, 1, zr), zoom=zoom)
+            xs, ys, _ = proj3d.proj_transform(np.array([0.0, 0, WINDOW[2], WINDOW[2]] * 2), np.array([0.0, WINDOW[2], 0, WINDOW[2]] * 2), np.array([zlo] * 4 + [zhi] * 4), ax.get_proj())
+            d = ax.transData.transform(np.column_stack([xs, ys]))
+            return float(np.ptp(d[:, 0])), float(np.ptp(d[:, 1]))
+
+        # set the zoom so that the footprint is OBL_W_IN wide on the page in every panel (the width is linear in the zoom)
+        zoom = OBL_W_IN * fig.dpi / footprint_px(1.0)[0]
+        wpx, hpx = footprint_px(zoom)
+        assert abs(wpx / fig.dpi - OBL_W_IN) < 0.01 * OBL_W_IN, (wpx / fig.dpi, OBL_W_IN)
         if scale_bar:
             ax.plot([40, 90], [-18, -18], [float(Z[-1, 65])] * 2, color="k", lw=3, solid_capstyle="butt", zorder=10, clip_on=False)
             ax.text(40, -40, float(Z[-1, 65]), "50 m", ha="right", va="top", fontsize=8, zorder=10, clip_on=False)
-        pos = ax.get_position()
-        cax = fig.add_axes((pos.x1 + 0.004, pos.y0 + 0.25 * pos.height, 0.009, 0.45 * pos.height))
+        cax = fig.add_axes((cx + (OBL_W_IN / 2 + 0.08) / fw, cy - 0.45 / fh, 0.009, 0.9 / fh))
         cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap="terrain"), cax=cax)
         cb.set_ticks([zlo, zhi])
         cb.set_ticklabels([f"{zlo:,.0f}", f"{zhi:,.0f} m"])
         cb.ax.tick_params(labelsize=7, length=2)
         cb.outline.set_linewidth(0.5)
-        OBLIQUE_NOTES[key] = {"z_min": zlo, "z_max": zhi, "relief": zhi - zlo, "height_compressed_by": rel / zr}
-        if rel > Z_CAP:
-            fig.text(pos.x0 + 0.5 * pos.width, pos.y0 - 0.005 * pos.height, f"height compressed {rel / zr:.1f}× to fit", ha="center", va="bottom", fontsize=7.5, color="0.15")
+        OBLIQUE_NOTES[key] = {"z_min": zlo, "z_max": zhi, "relief": zhi - zlo, "footprint_width_in": wpx / fig.dpi, "height_in": hpx / fig.dpi}
 
     def landscape_card(name: str, title: str, card: list[tuple[str, str, str, float | None, float | None]], what_l: str, three_d: bool = False) -> None:
         nr = len(card)
-        fig = plt.figure(figsize=(8.4, 1.92 * nr + 0.9))
-        gs = fig.add_gridspec(nr, 4, width_ratios=(0.95, 1.2, 1.1, 1.1) if three_d else (1.15, 1.0, 1.2, 1.2), left=0.01, right=0.975, top=1 - 0.95 / (1.92 * nr + 0.9), bottom=0.62 / (1.92 * nr + 0.9), hspace=0.07, wspace=0.34 if three_d else 0.2)
+        # a row is as tall as its oblique view at true scale needs (hillshade rows are all the same)
+        rh = [max(1.75, oblique_height_in(c[2]) + 0.35) for c in card] if three_d else [1.92] * nr
+        H = sum(rh) + 0.9
+        fig = plt.figure(figsize=(8.4, H))
+        gs = fig.add_gridspec(nr, 4, height_ratios=rh, width_ratios=(0.95, 1.2, 1.1, 1.1) if three_d else (1.15, 1.0, 1.2, 1.2), left=0.01, right=0.975, top=1 - 0.95 / H, bottom=0.62 / H, hspace=0.07 * 1.92 * nr / sum(rh), wspace=0.34 if three_d else 0.2)
         for i, (lab, sub, key, vc, vg) in enumerate(card):
+            if three_d and not sub:
+                # say so where a surface's relief in the window is several times the lidar's
+                zk, zl = window_mesh(key)[2], window_mesh("lidar")[2]
+                rk, rl = float(np.nanmax(zk) - np.nanmin(zk)), float(np.nanmax(zl) - np.nanmin(zl))
+                if rk > 3 * rl:
+                    sub = f"{rk:,.0f} m of relief in\nthis window (lidar: {rl:,.0f} m)"
             axl = fig.add_subplot(gs[i, 0])
             axl.axis("off")
             axl.text(0.97, 0.56 if sub else 0.5, lab, ha="right", va="bottom" if sub else "center", fontsize=9.5, transform=axl.transAxes)
@@ -418,7 +447,7 @@ def main() -> None:
             if three_d:
                 oblique(fig, gs[i, 1], key, i == 0)
                 if i == 0:
-                    fig.text(sum(gs[0, 1].get_position(fig).intervalx) / 2, gs[0, 1].get_position(fig).y1 + 0.3 / (1.92 * nr + 0.9), "Oblique view, coloured by elevation", ha="center", va="bottom", fontsize=10.5)
+                    fig.text(sum(gs[0, 1].get_position(fig).intervalx) / 2, gs[0, 1].get_position(fig).y1 + 0.3 / H, "Oblique view, true vertical scale", ha="center", va="bottom", fontsize=10.5)
             else:
                 axr = fig.add_subplot(gs[i, 1])
                 hs, ext = relief(key)
