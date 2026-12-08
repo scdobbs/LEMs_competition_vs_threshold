@@ -12,6 +12,9 @@ interval overlaps the field bar (K has no stored interval: when the value is ins
 spreads stay in the table as context and are not drawn.
 Markers are hollow where the parameter behind the ratio was held and not fitted: K for the K marker, D for the crest and gradient
 markers. A value off the axis is an arrow at the edge with the value beside it.
+Held rows use the same field values for every model (K0 and Heimsath's D/U of 71 m); the nonlinear held rows are interpolated
+between the stored runs at D 0.004 and 0.005 (pale markers). A surface with fewer than MIN_CREST crest cells gets no crest marker
+and no crest match.
 Figure 2: crest sharpness / the lidar's against D / U for the nonlinear ladder.
 Writes reports/v2/figures/a34c/ and <A34C run>/post/{captions.json, table.md}.
 """
@@ -38,10 +41,13 @@ FIG_DIR = os.path.join(REPO, "reports", "v2", "figures", "a34c")
 plt.rcParams.update({"font.size": 9.5, "axes.titlesize": 10.5, "axes.labelsize": 9.5, "legend.fontsize": 9, "figure.titlesize": 12.5})
 K_C, CREST_C, GRAD_C = "#2166ac", "#b2182b", "#d95f02"
 XLIM = (0.2, 10.0)
+MIN_CREST = 50
 CAPTIONS: dict[str, dict[str, str]] = {}
 
 
-def num(x: float) -> str:
+def num(x: float | None) -> str:
+    if x is None:
+        return "none"
     return f"{x:,.0f}" if abs(x) >= 100 else (f"{x:.1f}" if abs(x) >= 10 else f"{x:.2f}")
 
 
@@ -72,43 +78,62 @@ def main() -> None:
     spreads = {"crest": (sp["crest_cells"]["p10_over_median"], sp["crest_cells"]["p90_over_median"]), "gradient": (sp["gradient_cells"]["p10_over_median"], sp["gradient_cells"]["p90_over_median"])}
 
     # ---- the rows
-    # the nonlinear row "D matched to crests": not a stored surface. Every value is interpolated linearly in log D between the
-    # ladder surfaces at D 0.004 and 0.005, at the D where the crest ratio is 1 (a34b rule 3); the intervals' ends the same way.
+    # the two interpolated nonlinear rows: not stored surfaces. Every value is interpolated linearly in log D between the ladder
+    # surfaces at D 0.004 and 0.005 (the intervals' ends the same way): at the D where the crest ratio is 1 (a34b rule 3, "D matched
+    # to crests") and at Heimsath's D scaled to 65 m/Myr (D/U 71 m, the held row at the field values).
     cm = M["crest_match"]
+    D_HEIM = D_FIELD * U_CHANNEL / U_RIDGE
     extra: dict = {}
-    if "D_crest" in cm and "NL_D0.0040" in per and "NL_D0.0050" in per and "NL_D0.0040" in bs and "NL_D0.0050" in bs:
+
+    def interp_row(key: str, D: float) -> None:
         qa, qb = per["NL_D0.0040"], per["NL_D0.0050"]
-        tt = float(np.log(cm["D_crest"] / qa["D"]) / np.log(qb["D"] / qa["D"]))
+        tt = float(np.log(D / qa["D"]) / np.log(qb["D"] / qa["D"]))
+        assert 0.0 <= tt <= 1.0, tt
 
         def lin(u: float, v: float) -> float:
             return u + tt * (v - u)
 
-        extra["NL_interp"] = {"D": cm["D_crest"], "K_over_K0": 1.0, "K_fitted": False, "interp": True, "crest_ratio": lin(qa["crest_ratio"], qb["crest_ratio"]),
-                              "gradient_ratio": lin(qa["gradient_ratio"], qb["gradient_ratio"]), "crest_ci68": [lin(qa["crest_ci68"][k], qb["crest_ci68"][k]) for k in (0, 1)]}
-        bs["NL_interp"] = {"ci68": [lin(bs["NL_D0.0040"]["ci68"][k], bs["NL_D0.0050"]["ci68"][k]) for k in (0, 1)]}
+        extra[key] = {"D": D, "K_over_K0": 1.0, "K_fitted": False, "interp": True, "t": tt, "crest_ratio": lin(qa["crest_ratio"], qb["crest_ratio"]),
+                      "gradient_ratio": lin(qa["gradient_ratio"], qb["gradient_ratio"]), "crest_ci68": [lin(qa["crest_ci68"][k], qb["crest_ci68"][k]) for k in (0, 1)]}
+        bs[key] = {"ci68": [lin(bs["NL_D0.0040"]["ci68"][k], bs["NL_D0.0050"]["ci68"][k]) for k in (0, 1)]}
+
+    if "D_crest" in cm:
+        interp_row("NL_interp", cm["D_crest"])
         assert abs(extra["NL_interp"]["crest_ratio"] - 1) < 1e-9
+    interp_row("NL_heim", D_HEIM)
     # each model's fitted rows first, then its held rows
-    spec = [("AD_1m", "AD model, K and D fitted at 1 m", True), ("AD_8m", "AD model, K and D fitted at 8 m", True), ("AD_field", "AD model, Heimsath's D, K₀ held", False),
-            ("LS_fit", "Linear split model, K and D fitted", True), ("LS_scaled", "Linear split model, K₀ held,\nHeimsath's D scaled to 65 m/Myr", False),
+    spec = [("AD_1m", "AD model, K and D fitted at 1 m", True), ("AD_8m", "AD model, K and D fitted at 8 m", True),
+            ("AD_scaled", "AD model, K₀ and Heimsath's D/U held", False), ("AD_field", "AD model, context: Heimsath's D, unscaled", False),
+            ("LS_fit", "Linear split model, K and D fitted", True), ("LS_scaled", "Linear split model, K₀ and Heimsath's D/U held", False),
             ("NL_Kcheck", "Nonlinear split model, K fitted, D held", False), ("NL_interp", "Nonlinear split model, D matched to crests\n(interpolated between D 0.004 and 0.005)", True),
-            ("NL_a26", "Nonlinear split model, K₀ and D held\n(the Addendum 26 fit)", False), ("NL_D0.0040", "Nonlinear split model, K₀ and D held", False),
-            ("NL_D0.0050", "Nonlinear split model, K₀ and D held", False)]
+            ("NL_heim", "Nonlinear split model, K₀ and Heimsath's D/U held\n(interpolated between D 0.004 and 0.005)", False),
+            ("NL_a26", "Nonlinear split model, context: Heimsath's D,\nunscaled (the Addendum 26 fit)", False)]
+    table_only = [("NL_D0.0040", "Nonlinear split model, stored run used in the interpolation", False), ("NL_D0.0050", "Nonlinear split model, stored run used in the interpolation", False)]
     rows = []
-    for key, name, d_fitted in spec:
-        q = X["LS_scaled"] if key == "LS_scaled" else (extra.get(key) or per.get(key))
+    for key, name, d_fitted in spec + table_only:
+        q = X[key] if key in ("LS_scaled", "AD_scaled") else (extra.get(key) or per.get(key))
         if q is None:
             missing.append(name.replace("\n", " "))
             continue
-        r = {"key": key, "name": name, "q": q, "D_fitted": d_fitted, "full": name.replace("\n", " ") + (f", D {q['D']:.2g}" if key.startswith("NL_") else "")}
+        r = {"key": key, "name": name, "q": q, "D_fitted": d_fitted, "on_figure": (key, name, d_fitted) in spec, "full": name.replace("\n", " ") + (f", D {q['D']:.2g}" if key.startswith("NL_") else "")}
+        if key in ("AD_scaled", "LS_scaled", "NL_heim"):
+            r["full"] = r["full"].replace(", D 0.0046", "") + " (D 0.0046, D/U 71 m)"
         # each ratio: value, its own 68 % interval as a ratio to the field value (None where there is none), and the verdict
         ci_c = [v / lid["crest_curvature"] for v in q["crest_ci68"]] if q.get("crest_ci68") else None
         ci_g = [v / lid["gradient"] for v in bs[key]["ci68"]] if key in bs else None
-        r["ratio"] = {"K": (q["K_over_K0"], None), "crest": (q["crest_ratio"], ci_c), "gradient": (q["gradient_ratio"], ci_g)}
+        # a crest set of fewer than MIN_CREST cells is not a crest measurement: no marker, no match (the value stays in the table)
+        r["few_crests"] = q.get("n_crest") is not None and q["n_crest"] < MIN_CREST
+        r["ratio"] = {"K": (q["K_over_K0"], None), "crest": (None if r["few_crests"] else q["crest_ratio"], ci_c), "gradient": (q["gradient_ratio"], ci_g)}
         r["match"] = {}
         for ln, (v, ci) in r["ratio"].items():
+            if v is None:
+                r["match"][ln] = False
+                continue
             lo, hi = ci if ci else (v, v)
             r["match"][ln] = bool(lo <= bands[ln][1] and hi >= bands[ln][0])
         rows.append(r)
+    all_rows = rows
+    rows = [r for r in all_rows if r["on_figure"]]
     n = len(rows)
 
     fig, ax = plt.subplots(figsize=(11.5, 0.78 * n + 1.6))
@@ -124,6 +149,10 @@ def main() -> None:
             lo, hi = bands[lane]
             ax.add_patch(Rectangle((lo, y - 0.11), hi - lo, 0.22, facecolor=col, alpha=0.3, edgecolor="none", zorder=1))
             v, ci = r["ratio"][lane]
+            if v is None:
+                ax.text(XLIM[1] / 1.05, y, f"no crest set to measure ({q['n_crest']} cells)", ha="right", va="center", fontsize=8.5, color=col, zorder=5)
+                notes.append(f"{r['full']}: no crest ratio, because its surface has only {q['n_crest']} crest cells against the lidar's {lid['n_crest']:,}")
+                continue
             fitted = q.get("K_fitted", False) if lane == "K" else r["D_fitted"]
             if v > XLIM[1] or v < XLIM[0]:
                 high = v > XLIM[1]
@@ -172,28 +201,28 @@ def main() -> None:
     def verdict(r: dict) -> str:
         return "yes" if all(r["match"].values()) else "no: " + ", ".join(ln for ln, ok in r["match"].items() if not ok)
 
-    vals = "; ".join(f"{r['full']}: K {num(r['ratio']['K'][0])}{'' if r['q'].get('K_fitted') else ' (held)'}, crest {num(r['ratio']['crest'][0])}{iv(r['ratio']['crest'][1])}, "
+    vals = "; ".join(f"{r['full']}: K {num(r['ratio']['K'][0])}{'' if r['q'].get('K_fitted') else ' (held)'}, crest {'not measurable' if r['few_crests'] else num(r['ratio']['crest'][0]) + iv(r['ratio']['crest'][1])}, "
                      f"gradient {num(r['ratio']['gradient'][0])}{iv(r['ratio']['gradient'][1])}" for r in rows)
     inside = [r["full"] for r in rows if all(r["match"].values())]
-    adf = per.get("AD_field")
     how = ("One row per model, labelled with its D and the D/U that implies at 65 m/Myr. Each row has three markers on one logarithmic axis, each the model's value divided by the field's, so 1 (the black "
            "line) is a match and a marker to the right is too high. Blue square: the channel coefficient K over K₀, the value read from the lidar's channel profiles. Red circle: crest sharpness, the "
            "median curvature of the model's own ridge crests over the lidar's. Orange triangle: the median hillslope gradient on the model's own hillslopes over the lidar's. A filled marker means the "
            "parameter behind it was fitted (K for the square; D for the circle and the triangle); a hollow marker means it was held at the stated value. Each model's fitted rows come first, then its held rows. "
+           "Held rows use the same field values for every model: K₀ and Heimsath's D/U of 71 m, which is D = 0.0046 m²/yr at 65 m/Myr; the rows marked context use Heimsath's D unscaled (D/U 38 m). "
            "What D was fitted to differs by model: the AD and linear split models' D was fitted to the elevations; the nonlinear split model's D, in the row \"D matched to crests\", was set so that its crest sharpness "
-           "equals the lidar's, so that row's crest marker is on 1 by construction. That row is not a stored surface: its values are interpolated between the runs at D 0.004 and 0.005, and its markers are pale. "
+           "equals the lidar's, so that row's crest marker is on 1 by construction. That row and the nonlinear held row are not stored surfaces: their values are interpolated between the runs at D 0.004 and 0.005, and their markers are pale. "
            "In the row \"K fitted, D held\" the nonlinear model's K was fitted to the elevations at D 0.003, the ladder value with the lowest elevation misfit, with D not fitted further. The shaded bar behind each marker is how well the "
            "field value itself is known, at 68 %: for K, the bootstrap over the channel basins of the profile steepness; for crest sharpness, the bootstrap over ridge segments of the lidar's median; for "
            f"gradient, a bootstrap over {B['block_m']} m square blocks of hillslope of the lidar's median. The line through a crest or gradient marker is the model's own 68 % interval by the same method; most "
            "are shorter than the marker is wide. K markers have no line because no interval was stored with the fits. A ratio counts as a match when the model's interval overlaps the shaded bar (for K, "
-           "when the marker is inside it). An arrow at the edge is a value off the axis, with the value beside it.")
+           "when the marker is inside it). An arrow at the edge is a value off the axis, with the value beside it. Where a surface has fewer than 50 crest cells there is no crest marker, and the row says so.")
     what = (f"The shaded bars: K {bands['K'][0]:.2f} to {bands['K'][1]:.2f}; crest sharpness {bands['crest'][0]:.2f} to {bands['crest'][1]:.2f}; hillslope gradient "
             f"{bands['gradient'][0]:.2f} to {bands['gradient'][1]:.2f}. By row, with the model's 68 % interval in brackets: " + vals + ". "
             + ("All three ratios match: " + ", ".join(inside) + ". " if inside else "No row matches on all three ratios. ")
             + "Matches by row: " + "; ".join(f"{r['full']}: " + (", ".join(ln for ln, ok in r["match"].items() if ok) or "none") for r in rows) + ". "
             + "A K marker on 1 that is hollow matches by construction, because K was set to K₀. "
-            + (f"The AD model with Heimsath's D has only {adf['n_crest']} crest cells, so its crest value is not a measurement of a crest and has no interval. " if adf and adf["n_crest"] < 50 else "")
-            + ("Left out because not stored: " + "; ".join(missing) + ". " if missing else "") + ("Missing ratios: " + "; ".join(notes) + "." if notes else "Every row has all three ratios."))
+            + ""
+            + ("Left out because not stored: " + "; ".join(missing) + ". " if missing else "") + ("Rows without all three ratios: " + "; ".join(notes) + "." if notes else "Every row has all three ratios."))
     save(fig, "fig1_scorecard.png", how, what, y=0.0)
 
     # ---- figure 2
@@ -236,17 +265,17 @@ def main() -> None:
 
     # ---- the table behind figure 1
     t = ["| model | D (m²/yr) | D/U at 65 m/Myr (m) | K ÷ K₀ | crest sharpness ÷ the lidar's (68 %) | hillslope gradient ÷ the lidar's (68 %) | matches on | all three match |", "|---|---|---|---|---|---|---|---|"]
-    for r in rows:
+    for r in all_rows:
         q = r["q"]
-        t.append(f"| {r['full']} | {q['D']:.4g}{(' (matched to crests, interpolated)' if q.get('interp') else ' (fitted)') if r['D_fitted'] else ' (held)'} | {q['D'] / U_CHANNEL:.0f} | {num(q['K_over_K0'])}{' (fitted)' if q.get('K_fitted') else ' (held)'} | "
-                 f"{num(r['ratio']['crest'][0])}{iv(r['ratio']['crest'][1]) or ' (no interval)'} | {num(r['ratio']['gradient'][0])}{iv(r['ratio']['gradient'][1])} | "
+        t.append(f"| {r['full']}{'' if r['on_figure'] else ' (table only)'} | {q['D']:.4g}{(' (matched to crests, interpolated)' if q.get('interp') else ' (fitted)') if r['D_fitted'] else (' (held, interpolated)' if q.get('interp') else ' (held)')} | {q['D'] / U_CHANNEL:.0f} | {num(q['K_over_K0'])}{' (fitted)' if q.get('K_fitted') else ' (held)'} | "
+                 f"{(num(q['crest_ratio']) + ' from ' + str(q['n_crest']) + ' crest cells, not a measurement') if r['few_crests'] else num(r['ratio']['crest'][0]) + (iv(r['ratio']['crest'][1]) or ' (no interval)')} | {num(r['ratio']['gradient'][0])}{iv(r['ratio']['gradient'][1])} | "
                  f"{', '.join(ln for ln, ok in r['match'].items() if ok) or 'none'} | {'yes' if all(r['match'].values()) else 'no'} |")
     t.append(f"| The field value's 68 % uncertainty (the shaded bars) | | | {bands['K'][0]:.2f} to {bands['K'][1]:.2f} | {bands['crest'][0]:.2f} to {bands['crest'][1]:.2f} | {bands['gradient'][0]:.2f} to {bands['gradient'][1]:.2f} | | |")
     t.append(f"| For context, not on the figure: the lidar's 10th to 90th percentile ÷ its median | | | | {spreads['crest'][0]:.2f} to {spreads['crest'][1]:.2f} | {spreads['gradient'][0]:.2f} to {spreads['gradient'][1]:.2f} | | |")
     os.makedirs(os.path.join(run_dir(), "post"), exist_ok=True)
     open(os.path.join(run_dir(), "post", "table.md"), "w").write("\n".join(t) + "\n")
     dump(CAPTIONS, os.path.join(run_dir(), "post", "captions.json"))
-    dump({"bands": bands, "spreads": spreads, "missing": missing, "notes": notes, "matches": {r["full"]: r["match"] for r in rows}, "boot": {k: B[k] for k in B if k != "per_surface"}}, os.path.join(run_dir(), "post", "bands.json"))
+    dump({"bands": bands, "spreads": spreads, "missing": missing, "notes": notes, "matches": {r["full"]: r["match"] for r in all_rows}, "interp_t": {k: v["t"] for k, v in extra.items()}, "boot": {k: B[k] for k in B if k != "per_surface"}}, os.path.join(run_dir(), "post", "bands.json"))
     print("\n".join(t))
     print("bands", bands, "missing", missing, "notes", notes)
 
