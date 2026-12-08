@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Addendum 34 scorecard (a34c-2): the 68 % interval of the median hillslope gradient, by a block bootstrap, for the lidar and for
-every surface of the scorecard. No solve; 2 CPUs.
+every surface of the scorecard (the stored K-check surface of Addendum 34 was added for the scorecard's fitted nonlinear row). No solve; 2 CPUs.
 
 The rule, fixed here before any value was looked at:
   - cells: the a34b hillslope cells (interior hillslope cells inside the M&D study area, valley floor excluded; 1,893,004);
@@ -46,7 +46,7 @@ G_MAX = 20.0
 def main() -> None:
     t0 = time.time()
     slurm_record(run_dir())
-    print("ESTIMATE a34c_boot: nine surfaces, one 2 m filter and one histogram pass each: about 3 min on 2 CPUs.", flush=True)
+    print("ESTIMATE a34c_boot: ten surfaces, one 2 m filter and one histogram pass each: about 3 min on 2 CPUs.", flush=True)
     M = load_json(os.path.join(RESULTS_ROOT, A34B_RUN, "measures.json"))
     X = load_json(os.path.join(run_dir(), "extras.json"))
     dom = load_domain()
@@ -81,13 +81,15 @@ def main() -> None:
             return np.load(a23_path("fits", "fixed_surfaces.npz"))["PF_C"].astype(float)
         if key == "LS_scaled":
             return np.load(a25_out("fits", "split_field_surfaces.npz"))["SP_f35_25"].astype(float)
+        if key == "NL_Kcheck":
+            return np.load(a34_out("kcheck", "K0.950.npy")).astype(float)
         if key == "NL_a26":
             return np.load(a26_surface("A1", NSC_SC)).astype(float)
         D = {"NL_D0.0040": 0.0040, "NL_D0.0050": 0.0050}[key]
         return np.load(a34_out("ladder", f"{d_tag(D)}_sc{sc_key(sc1(D))}.npy")).astype(float)
 
     out: dict[str, Any] = {}
-    for key in ("lidar", "AD_1m", "AD_8m", "AD_field", "LS_fit", "LS_scaled", "NL_a26", "NL_D0.0040", "NL_D0.0050"):
+    for key in ("lidar", "AD_1m", "AD_8m", "AD_field", "LS_fit", "LS_scaled", "NL_Kcheck", "NL_a26", "NL_D0.0040", "NL_D0.0050"):
         g = gradient_sigma(load(key))[rr, cc]
         ok = np.isfinite(g)
         med = float(np.median(g[ok]))

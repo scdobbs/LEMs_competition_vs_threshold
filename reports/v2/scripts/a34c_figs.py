@@ -25,6 +25,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
+from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Patch, Rectangle  # noqa: E402
 
@@ -71,17 +72,34 @@ def main() -> None:
     spreads = {"crest": (sp["crest_cells"]["p10_over_median"], sp["crest_cells"]["p90_over_median"]), "gradient": (sp["gradient_cells"]["p10_over_median"], sp["gradient_cells"]["p90_over_median"])}
 
     # ---- the rows
-    spec = [("AD_1m", "AD model, fitted at 1 m", True), ("AD_8m", "AD model, fitted at 8 m", True), ("AD_field", "AD model, Heimsath's D", False),
-            ("LS_fit", "Linear split model, fitted", True), ("LS_scaled", "Linear split model, Heimsath's D\nscaled to 65 m/Myr", False),
-            ("NL_a26", "Nonlinear split model\n(the Addendum 26 fit)", False), ("NL_D0.0040", "Nonlinear split model", False),
-            ("NL_D0.0050", "Nonlinear split model", False)]
+    # the nonlinear row "D matched to crests": not a stored surface. Every value is interpolated linearly in log D between the
+    # ladder surfaces at D 0.004 and 0.005, at the D where the crest ratio is 1 (a34b rule 3); the intervals' ends the same way.
+    cm = M["crest_match"]
+    extra: dict = {}
+    if "D_crest" in cm and "NL_D0.0040" in per and "NL_D0.0050" in per and "NL_D0.0040" in bs and "NL_D0.0050" in bs:
+        qa, qb = per["NL_D0.0040"], per["NL_D0.0050"]
+        tt = float(np.log(cm["D_crest"] / qa["D"]) / np.log(qb["D"] / qa["D"]))
+
+        def lin(u: float, v: float) -> float:
+            return u + tt * (v - u)
+
+        extra["NL_interp"] = {"D": cm["D_crest"], "K_over_K0": 1.0, "K_fitted": False, "interp": True, "crest_ratio": lin(qa["crest_ratio"], qb["crest_ratio"]),
+                              "gradient_ratio": lin(qa["gradient_ratio"], qb["gradient_ratio"]), "crest_ci68": [lin(qa["crest_ci68"][k], qb["crest_ci68"][k]) for k in (0, 1)]}
+        bs["NL_interp"] = {"ci68": [lin(bs["NL_D0.0040"]["ci68"][k], bs["NL_D0.0050"]["ci68"][k]) for k in (0, 1)]}
+        assert abs(extra["NL_interp"]["crest_ratio"] - 1) < 1e-9
+    # each model's fitted rows first, then its held rows
+    spec = [("AD_1m", "AD model, K and D fitted at 1 m", True), ("AD_8m", "AD model, K and D fitted at 8 m", True), ("AD_field", "AD model, Heimsath's D, K₀ held", False),
+            ("LS_fit", "Linear split model, K and D fitted", True), ("LS_scaled", "Linear split model, K₀ held,\nHeimsath's D scaled to 65 m/Myr", False),
+            ("NL_Kcheck", "Nonlinear split model, K fitted, D held", False), ("NL_interp", "Nonlinear split model, D matched to crests\n(interpolated between D 0.004 and 0.005)", True),
+            ("NL_a26", "Nonlinear split model, K₀ and D held\n(the Addendum 26 fit)", False), ("NL_D0.0040", "Nonlinear split model, K₀ and D held", False),
+            ("NL_D0.0050", "Nonlinear split model, K₀ and D held", False)]
     rows = []
     for key, name, d_fitted in spec:
-        q = X["LS_scaled"] if key == "LS_scaled" else per.get(key)
+        q = X["LS_scaled"] if key == "LS_scaled" else (extra.get(key) or per.get(key))
         if q is None:
             missing.append(name.replace("\n", " "))
             continue
-        r = {"key": key, "name": name, "q": q, "D_fitted": d_fitted, "full": name.replace("\n", " ") + (f", D {q['D']:g}" if key.startswith("NL_") else "")}
+        r = {"key": key, "name": name, "q": q, "D_fitted": d_fitted, "full": name.replace("\n", " ") + (f", D {q['D']:.2g}" if key.startswith("NL_") else "")}
         # each ratio: value, its own 68 % interval as a ratio to the field value (None where there is none), and the verdict
         ci_c = [v / lid["crest_curvature"] for v in q["crest_ci68"]] if q.get("crest_ci68") else None
         ci_g = [v / lid["gradient"] for v in bs[key]["ci68"]] if key in bs else None
@@ -113,12 +131,14 @@ def main() -> None:
                 ax.annotate("", xy=(xe, y), xytext=(xe / 1.22 if high else xe * 1.22, y), arrowprops={"arrowstyle": "-|>", "color": col, "lw": 1.8}, zorder=5)
                 ax.text(xe / 1.26 if high else xe * 1.26, y, num(v), ha="right" if high else "left", va="center", fontsize=8.5, color="0.15", zorder=5)
             else:
+                interp = bool(q.get("interp"))
                 if ci:
                     ax.plot([max(ci[0], XLIM[0]), min(ci[1], XLIM[1])], [y, y], color=col, lw=2.2, solid_capstyle="butt", zorder=3)
                     for e in ci:
                         if XLIM[0] < e < XLIM[1] and ci[1] / ci[0] > 1.10:      # caps only where the line is longer than the marker
                             ax.plot([e, e], [y - 0.07, y + 0.07], color=col, lw=1.4, zorder=3)
-                ax.plot(v, y, marker=mk, color=col, mfc=col if fitted else "w", mec=col, mew=1.6, ms=8.5, ls="none", zorder=4)
+                face = "w" if not fitted else (to_rgba(col, 0.4) if interp else col)
+                ax.plot(v, y, marker=mk, color=col, mfc=face, mec=col, mew=1.6, ms=8.5, ls="none", zorder=4)
     ax.axvline(1.0, color="k", lw=1.0, zorder=2)
     ax.set_xscale("log")
     ax.set_xlim(*XLIM)
@@ -138,12 +158,13 @@ def main() -> None:
            Line2D([], [], marker="o", color=CREST_C, ms=8, ls="none", label="crest sharpness ÷ the lidar's"),
            Line2D([], [], marker="^", color=GRAD_C, ms=8, ls="none", label="hillslope gradient ÷ the lidar's"),
            Line2D([], [], marker="o", color="0.3", mfc="w", mew=1.6, ms=8, ls="none", label="hollow: the parameter was held, not fitted"),
+           Line2D([], [], marker="o", color="0.3", mfc=to_rgba("0.3", 0.4), mew=1.6, ms=8, ls="none", label="pale: interpolated between two runs, not a stored surface"),
            Line2D([], [], marker="|", color="0.3", ms=8, lw=2.2, label="line through a marker: the model's 68 % interval"),
            Patch(facecolor="0.5", alpha=0.35, label="shaded bar: the 68 % uncertainty of the field value"),
            Line2D([], [], marker=">", color="0.3", ms=7, lw=1.6, label="arrow: off the axis, value beside it")]
     fig.legend(handles=leg, loc="lower center", ncol=3, bbox_to_anchor=(0.5, 0.0), frameon=False)
     fig.suptitle("Which model gets K, crest shape and slope right at once?", y=0.995)
-    fig.tight_layout(rect=(0, 0.12, 1, 0.98))
+    fig.tight_layout(rect=(0, 0.11, 1, 0.98))
 
     def iv(ci: list[float] | None) -> str:
         return f" ({num(ci[0])} to {num(ci[1])})" if ci else ""
@@ -158,7 +179,10 @@ def main() -> None:
     how = ("One row per model, labelled with its D and the D/U that implies at 65 m/Myr. Each row has three markers on one logarithmic axis, each the model's value divided by the field's, so 1 (the black "
            "line) is a match and a marker to the right is too high. Blue square: the channel coefficient K over K₀, the value read from the lidar's channel profiles. Red circle: crest sharpness, the "
            "median curvature of the model's own ridge crests over the lidar's. Orange triangle: the median hillslope gradient on the model's own hillslopes over the lidar's. A filled marker means the "
-           "parameter behind it was fitted (K for the square; D for the circle and the triangle); a hollow marker means it was held at the stated value. The shaded bar behind each marker is how well the "
+           "parameter behind it was fitted (K for the square; D for the circle and the triangle); a hollow marker means it was held at the stated value. Each model's fitted rows come first, then its held rows. "
+           "What D was fitted to differs by model: the AD and linear split models' D was fitted to the elevations; the nonlinear split model's D, in the row \"D matched to crests\", was set so that its crest sharpness "
+           "equals the lidar's, so that row's crest marker is on 1 by construction. That row is not a stored surface: its values are interpolated between the runs at D 0.004 and 0.005, and its markers are pale. "
+           "In the row \"K fitted, D held\" the nonlinear model's K was fitted to the elevations at D 0.003, the ladder value with the lowest elevation misfit, with D not fitted further. The shaded bar behind each marker is how well the "
            "field value itself is known, at 68 %: for K, the bootstrap over the channel basins of the profile steepness; for crest sharpness, the bootstrap over ridge segments of the lidar's median; for "
            f"gradient, a bootstrap over {B['block_m']} m square blocks of hillslope of the lidar's median. The line through a crest or gradient marker is the model's own 68 % interval by the same method; most "
            "are shorter than the marker is wide. K markers have no line because no interval was stored with the fits. A ratio counts as a match when the model's interval overlaps the shaded bar (for K, "
@@ -214,7 +238,7 @@ def main() -> None:
     t = ["| model | D (m²/yr) | D/U at 65 m/Myr (m) | K ÷ K₀ | crest sharpness ÷ the lidar's (68 %) | hillslope gradient ÷ the lidar's (68 %) | matches on | all three match |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         q = r["q"]
-        t.append(f"| {r['full']} | {q['D']:.4g}{'' if r['D_fitted'] else ' (held)'} | {q['D'] / U_CHANNEL:.0f} | {num(q['K_over_K0'])}{' (fitted)' if q.get('K_fitted') else ' (held)'} | "
+        t.append(f"| {r['full']} | {q['D']:.4g}{(' (matched to crests, interpolated)' if q.get('interp') else ' (fitted)') if r['D_fitted'] else ' (held)'} | {q['D'] / U_CHANNEL:.0f} | {num(q['K_over_K0'])}{' (fitted)' if q.get('K_fitted') else ' (held)'} | "
                  f"{num(r['ratio']['crest'][0])}{iv(r['ratio']['crest'][1]) or ' (no interval)'} | {num(r['ratio']['gradient'][0])}{iv(r['ratio']['gradient'][1])} | "
                  f"{', '.join(ln for ln, ok in r['match'].items() if ok) or 'none'} | {'yes' if all(r['match'].values()) else 'no'} |")
     t.append(f"| The field value's 68 % uncertainty (the shaded bars) | | | {bands['K'][0]:.2f} to {bands['K'][1]:.2f} | {bands['crest'][0]:.2f} to {bands['crest'][1]:.2f} | {bands['gradient'][0]:.2f} to {bands['gradient'][1]:.2f} | | |")
