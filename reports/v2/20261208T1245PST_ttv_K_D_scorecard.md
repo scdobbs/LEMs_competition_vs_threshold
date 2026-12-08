@@ -17,6 +17,8 @@ Input: `$GROUP_HOME/lemcvt_results/20261208T192125Z_a34b_ttv_K_D_recovery/measur
 
 **Revised again, 14:00 PST (3D views).** The landscape panels of Figures 1 and 3 are now oblique 3D views coloured by elevation, in the manner of Figure 4 of the manuscript, so that the AD surface at the field's K and D can be seen. The shaded-relief versions are kept as `fig1_scorecard_hillshade.png` and `fig3_scorecard_fitted_hillshade.png`. Same window, stored surfaces only; no number changed.
 
+**Revised again, 14:20 PST (paste a34c-6).** Both scorecards gain a third dot panel, the channel-head F score, and explicit panel labels; all three panels share one log axis from 0.1 to 10. Only the AD rows could be scored: every split surface on the scorecards was solved on the lidar's channel network. Section 3.2 has the head table and the check of the AD surface at the field values. Stored surfaces only; no solve.
+
 Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median over the surface's own crest cells inside the M&D study area. **Hillslope gradient**: the gradient of the surface smoothed at 2 m, median over interior hillslope cells inside the study area, valley floor excluded. **K₀**: the channel coefficient from the lidar's channel profiles. **Heimsath's D**: 0.0025 m²/yr, measured where ridgetops lower at 35 m/Myr, so D/U = 71 m. **Match**: the model's 68 % interval overlaps the field value's 68 % interval.
 
 ## 1. Summary
@@ -60,11 +62,11 @@ Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median
 
 ![Figure 1. With the field's K and D, which model looks like the real landscape?](figures/a34c/fig1_scorecard.png)
 
-*What it shows.* With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests 0.96×, steepness 0.95×). The linear split model has the crests (1.02×) but hillslopes 2.0× as steep; the AD model has too few ridge crests to measure and is 9.1× as steep.
+*What it shows.* With K₀ and Heimsath's D/U of 71 m the nonlinear split model is near the lidar in curvature (0.96×) and gradient (0.95×), the linear split model has the curvature (1.02×) but 2.0× the gradient, and the AD model has too few crests to measure and 9.1× the gradient. The AD model's head score is 1.11× the real landscape's (F 0.11), but under the AD model's best head rule the real landscape itself scores F 0.10 (against 0.40 under area × slope²), and the split surfaces, solved on the lidar's channel network, are not scored.
 
 ![Figure 3. When K and D are fitted, can any model look like the real landscape?](figures/a34c/fig3_scorecard_fitted.png)
 
-*What it shows.* No fitted model matches the lidar on both: the AD model's crests are 4.2× (1 m) and 2.8× (8 m) as sharp with K 8.6 and 2.3 × the field's, and the linear split model's are 0.24×. The nonlinear split model with K fitted is the nearest (crests 1.45×, steepness 1.08×).
+*What it shows.* No fitted model matches the lidar in both curvature and gradient: AD 4.2× and 0.69× at 1 m, 2.8× and 0.85× at 8 m; linear split 0.24× and 0.76×; nonlinear split, the nearest, 1.45× and 1.08×. The AD model's head scores are 0.78× (1 m, F 0.07) and 1.28× (8 m, F 0.12) the real landscape's, but under the AD model's best head rule the real landscape itself scores F 0.10 (against 0.40 under area × slope²), and the split surfaces, solved on the lidar's channel network, are not scored.
 
 **The window.** The same 400 m square in every row of both figures, wholly inside the M&D study area: easting 539,680 to 540,080 m, northing 4,190,598 to 4,190,998 m (EPSG:6339, NAD83(2011) UTM zone 10N); rows 580 to 979 and columns 520 to 919 of the 1 m domain lattice. I chose it by eye from the lidar's relief, out of six candidates, for its several ridges and hollows and the heads of the channels that meet near its centre.
 
@@ -79,8 +81,8 @@ Notes on the landscape panels.
 - **The nonlinear split panel in Figure 1 is the stored run at D 0.005 (D/U 77 m),** the stored run nearest 71 m; its dots are the values interpolated to 71 m, as before. The row label says so.
 - **The linear split panel in Figure 1 is the stored 35 m/Myr surface,** which is the same surface as D/U 71 m at 65 m/Myr (the notes to Table 2).
 - **The AD panel fitted at 8 m in Figure 3 is drawn on its own 8 m grid,** not resampled; its dots are the values measured after interpolation to 1 m (Table 2).
-- **The nonlinear split panel in Figure 3** is the stored surface at K = 0.95 K₀, the one nearest the fitted 0.934 K₀.
-- **Linear split crests in Figure 3 (0.24×) are off the axis,** drawn as an arrow at the left edge with the value.
+- **The nonlinear split row in Figure 3** is labelled "K fitted, D set at 0.003 (elevations can't pick D)"; its panel is the stored surface at K = 0.95 K₀, the one nearest the fitted 0.934 K₀.
+- **Panel labels and axis.** The dot panels are "Hilltop curvature, ∇²z at crests", "Hillslope gradient, |∇z|" and "Channel heads, F score", on one log axis from 0.1 to 10; nothing is off the axis now.
 - **The lidar row's dots** sit on 1 by definition and carry no value label.
 
 What is not on the figure:
@@ -112,6 +114,71 @@ What is not on the figure:
 | Nonlinear split model, context: Heimsath's D, unscaled (the Addendum 26 fit), D 0.0025 | 0.0025 (held) | 38 | 1.00 (held) | 1.73 (1.55 to 1.78) | 1.17 (1.16 to 1.17) | K | no |
 | Nonlinear split model, stored run used in the interpolation, D 0.004 (table only) | 0.004 (held) | 62 | 1.00 (held) | 1.10 (1.00 to 1.13) | 0.98 (0.97 to 0.99) | K, crest, gradient | yes |
 | Nonlinear split model, stored run used in the interpolation, D 0.005 (table only) | 0.005 (held) | 77 | 1.00 (held) | 0.89 (0.71 to 0.91) | 0.93 (0.92 to 0.94) | K | no |
+
+### 3.2 Channel heads (paste a34c-6)
+
+**The score.** F = 2 × hit × accuracy / (hit + accuracy). Hit rate and accuracy are those of the a33b hit-rate test, unchanged: the hit rate is the share of the 67 mapped heads with one of the surface's heads within the cutoff; the accuracy is the share of the surface's heads inside the M&D study area that are within the cutoff of a mapped head. **The cutoff is 50 m** of flow-path distance on the lidar's 1 m flow directions (25 m and 100 m are in the table as sensitivities). The code reproduces the stored a33b rates before it computes F. Higher F is better; on the figure a value below 1 is worse than the real landscape under the same rule.
+
+**What the figure divides by.** Each row's F is divided by the real landscape's F under the same head rule. The AD rows use the incision-to-diffusion rule calibrated at the mapped heads, with each surface's own K and D, as asked. Under that rule the real landscape itself scores F 0.10; under the area × slope² rule it scores 0.40. So an AD dot near 1 says the AD surface does about as well as the real landscape does under a rule that finds few heads on either. The absolute F is printed under each dot, and both real-landscape values are printed in the lidar row.
+
+**Rows not scored.** Every split surface on the two scorecards was solved on the lidar's channel network (20,995 cells), so by the directive none is scored: the linear split at the field values (Addendum 25), the nonlinear split ladder runs and the K-fitted run (Addendum 34), and the fitted linear split (Addendum 23). Only two split surfaces carry their own network, and both are at K₀ and D = 0.0025 at 65 m/Myr (D/U 38 m), not at the scorecards' parameters: the linear self-consistent surface of Addendum 28 (F 0.39, 0.96 × real) and the nonlinear surface of Addendum 32 with the minimum-area rule, two passes (F 0.35, 0.88 × real). They are in the table, not on the figures.
+
+**What scoring the split rows would cost.** It needs self-consistent solves, which I did not run. From the records of the earlier runs, not from a pilot: the nonlinear loop of Addendum 32 printed 12.7 h on 1 CPU for 21 passes and stopped at pass 2 when the solve failed; the whole of Addendum 28, with the linear loop, used 9.2 core-hours. Four rows (linear and nonlinear at the field values, fitted linear, K-fitted nonlinear) would be roughly 30 to 45 core-hours, and the nonlinear loops may stop early as before. I would print a proper estimate from a one-pass pilot before submitting.
+
+**Table 3. Channel heads, every row and every AD rule.** Counts in brackets: mapped heads hit, of 67, and the surface's heads near a mapped head. "None" under F ÷ real marks the reference rows themselves.
+
+| surface and head rule | heads inside the study area | hit rate at 50 m (of 67) | accuracy at 50 m | F at 50 m | real landscape under the same rule | F ÷ real at 50 m | F ÷ real at 25 m | F ÷ real at 100 m | network |
+|---|---|---|---|---|---|---|---|---|---|
+| Real landscape, area × slope² rule at 876 m² | 98 | 0.48 (32) | 0.35 (34) | 0.402 | itself (F 0.40) | 1.00 | 1.00 | 1.00 | the lidar itself |
+| Real landscape, incision-to-diffusion rule calibrated at the mapped heads | 360 | 0.27 (18) | 0.06 (21) | 0.096 | itself (F none) | none | none | none | the lidar itself |
+| AD model at K₀ and Heimsath's D/U, incision-to-diffusion rule (calibrated with its own K and D) | 306 | 0.16 (11) | 0.08 (24) | 0.106 | Real landscape, incision-to-diffusion rule calibrated at the mapped heads (F 0.10) | 1.11 | 1.22 | 1.06 | does not apply (head rule on the surface) |
+| AD model at K₀ and Heimsath's D/U, share-of-uplift rule (incision at least half of uplift) | 249,018 | 1.00 (67) | 0.03 (8,155) | 0.063 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.16 | 0.09 | 0.41 | does not apply (head rule on the surface) |
+| AD model at K₀ and Heimsath's D/U, area × slope² rule at 876 m² | 320 | 0.18 (12) | 0.08 (25) | 0.109 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.27 | 0.20 | 0.51 | does not apply (head rule on the surface) |
+| AD model at K₀ and Heimsath's D/U, incision-to-diffusion rule at the heads' 25th percentile | 313 | 0.19 (13) | 0.07 (22) | 0.103 | Real landscape, incision-to-diffusion rule at the heads' 25th percentile (F 0.07) | 1.46 | 3.63 | 0.84 | does not apply (head rule on the surface) |
+| AD model at K₀ and Heimsath's D/U, incision-to-diffusion rule at the heads' 75th percentile | 289 | 0.18 (12) | 0.08 (22) | 0.107 | Real landscape, incision-to-diffusion rule at the heads' 75th percentile (F 0.06) | 1.75 | 0.58 | 1.35 | does not apply (head rule on the surface) |
+| AD model, incision-to-diffusion rule calibrated at the mapped heads | 346 | 0.19 (13) | 0.05 (16) | 0.075 | Real landscape, incision-to-diffusion rule calibrated at the mapped heads (F 0.10) | 0.78 | 0.65 | 0.79 | does not apply (head rule on the surface) |
+| AD model, share-of-uplift rule (incision at least half of uplift) | 260,634 | 1.00 (67) | 0.03 (8,982) | 0.067 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.17 | 0.09 | 0.45 | does not apply (head rule on the surface) |
+| AD model, area × slope² rule at 876 m² | 75 | 0.00 (0) | 0.00 (0) | 0.000 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.00 | 0.00 | 0.25 | does not apply (head rule on the surface) |
+| AD model, incision-to-diffusion rule at the heads' 25th percentile | 784 | 0.39 (26) | 0.05 (37) | 0.084 | Real landscape, incision-to-diffusion rule at the heads' 25th percentile (F 0.07) | 1.19 | 2.50 | 0.92 | does not apply (head rule on the surface) |
+| AD model, incision-to-diffusion rule at the heads' 75th percentile | 165 | 0.09 (6) | 0.04 (7) | 0.058 | Real landscape, incision-to-diffusion rule at the heads' 75th percentile (F 0.06) | 0.94 | 0.70 | 0.67 | does not apply (head rule on the surface) |
+| AD model fitted at 8 m, incision-to-diffusion rule (calibrated with its own K and D) | 338 | 0.30 (20) | 0.08 (26) | 0.122 | Real landscape, incision-to-diffusion rule calibrated at the mapped heads (F 0.10) | 1.28 | 0.77 | 0.98 | does not apply (head rule on the surface) |
+| AD model fitted at 8 m, share-of-uplift rule | 438,089 | 1.00 (67) | 0.04 (17,862) | 0.078 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.19 | 0.11 | 0.49 | does not apply (head rule on the surface) |
+| AD model fitted at 8 m, incision-to-diffusion rule at the heads' 25th percentile | 827 | 0.39 (26) | 0.04 (34) | 0.074 | Real landscape, incision-to-diffusion rule at the heads' 25th percentile (F 0.07) | 1.05 | 1.39 | 0.89 | does not apply (head rule on the surface) |
+| AD model fitted at 8 m, incision-to-diffusion rule at the heads' 75th percentile | 152 | 0.18 (12) | 0.08 (12) | 0.110 | Real landscape, incision-to-diffusion rule at the heads' 75th percentile (F 0.06) | 1.79 | 0.50 | 0.94 | does not apply (head rule on the surface) |
+| AD model fitted at 2 m, incision-to-diffusion rule (calibrated with its own K and D) | 318 | 0.15 (10) | 0.03 (11) | 0.056 | Real landscape, incision-to-diffusion rule calibrated at the mapped heads (F 0.10) | 0.59 | 0.42 | 0.81 | does not apply (head rule on the surface) |
+| AD model fitted at 2 m, share-of-uplift rule | 409,820 | 1.00 (67) | 0.04 (16,409) | 0.077 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.19 | 0.11 | 0.48 | does not apply (head rule on the surface) |
+| AD model fitted at 4 m, incision-to-diffusion rule (calibrated with its own K and D) | 357 | 0.19 (13) | 0.04 (15) | 0.069 | Real landscape, incision-to-diffusion rule calibrated at the mapped heads (F 0.10) | 0.72 | 0.38 | 0.90 | does not apply (head rule on the surface) |
+| AD model fitted at 4 m, share-of-uplift rule | 424,820 | 1.00 (67) | 0.04 (17,549) | 0.079 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.20 | 0.11 | 0.49 | does not apply (head rule on the surface) |
+| Linear split model, self-consistent, K and D held | 89 | 0.40 (27) | 0.37 (33) | 0.386 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.96 | 0.69 | 0.78 | its own (self-consistent, Addendum 28) |
+| Nonlinear split model, one pass, with the minimum-area rule | 63 | 0.33 (22) | 0.38 (24) | 0.353 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.88 | 0.91 | 1.03 | its own (Addendum 32, minimum-area rule) |
+| Nonlinear split model, one pass | 72 | 0.34 (23) | 0.36 (26) | 0.352 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.88 | 0.97 | 1.00 | the lidar's (one pass; head rule applied to the surface) |
+| Real landscape, area × slope² rule at 453 m² | 229 | 0.48 (32) | 0.18 (41) | 0.260 | Real landscape, area × slope² rule at 876 m² (F 0.40) | 0.65 | 0.71 | 0.90 | the lidar itself |
+| Real landscape, incision-to-diffusion rule at the heads' 25th percentile | 818 | 0.37 (25) | 0.04 (32) | 0.071 | itself (F none) | none | none | none | the lidar itself |
+| Real landscape, incision-to-diffusion rule at the heads' 75th percentile | 151 | 0.09 (6) | 0.05 (7) | 0.061 | itself (F none) | none | none | none | the lidar itself |
+| AD model, area × slope² rule at 453 m² | 150 | 0.13 (9) | 0.05 (8) | 0.076 | Real landscape, area × slope² rule at 453 m² (F 0.26) | 0.29 | 0.37 | 0.58 | does not apply (head rule on the surface) |
+| AD model fitted at 2 m, incision-to-diffusion rule at the heads' 25th percentile | 729 | 0.37 (25) | 0.04 (29) | 0.072 | Real landscape, incision-to-diffusion rule at the heads' 25th percentile (F 0.07) | 1.02 | 1.78 | 0.87 | does not apply (head rule on the surface) |
+| AD model fitted at 2 m, incision-to-diffusion rule at the heads' 75th percentile | 135 | 0.07 (5) | 0.04 (5) | 0.050 | Real landscape, incision-to-diffusion rule at the heads' 75th percentile (F 0.06) | 0.81 | 0.54 | 0.90 | does not apply (head rule on the surface) |
+| AD model fitted at 4 m, incision-to-diffusion rule at the heads' 25th percentile | 832 | 0.37 (25) | 0.04 (35) | 0.076 | Real landscape, incision-to-diffusion rule at the heads' 25th percentile (F 0.07) | 1.07 | 2.54 | 0.84 | does not apply (head rule on the surface) |
+| AD model fitted at 4 m, incision-to-diffusion rule at the heads' 75th percentile | 158 | 0.15 (10) | 0.07 (11) | 0.095 | Real landscape, incision-to-diffusion rule at the heads' 75th percentile (F 0.06) | 1.55 | 0.73 | 1.03 | does not apply (head rule on the surface) |
+
+The share-of-uplift rule has no real-landscape counterpart; as in Addendum 33 it is set against the real landscape under area × slope².
+
+Observations.
+
+- **AD at the field values, its best rule:** hit rate 0.16, accuracy 0.08, F 0.11, which is 1.11 × the real landscape's F under that rule (1.22 at 25 m, 1.06 at 100 m).
+- **The same surface under the other AD rules:** share of uplift F 0.06 (249,018 heads; 0.16 × real), area × slope² F 0.11 (320 heads against the lidar's 98; 0.27 × real).
+- **Fitted AD:** F 0.07 at 1 m (0.78 × real) and 0.12 at 8 m (1.28 × real) under the incision-to-diffusion rule.
+- **No AD row under any rule has F above 0.12.** The split surfaces with their own network score 0.35 and 0.39, and the real landscape under area × slope² scores 0.40.
+- **The ratio depends on the percentile used for the calibration:** for AD at the field values it is 1.46 at the heads' 25th percentile and 1.75 at the 75th, with F between 0.10 and 0.11 throughout; the real landscape's F under those rules is 0.07 and 0.06.
+
+**The AD surface at the field values: base level and boundaries (item 5).** It has the same base level and the same boundaries as the other runs.
+
+- **Same solver set-up.** Addendum 25 built it with the same AD model object as the fitted AD run: the lidar's outlets held fixed, no flux across the rest of the domain edge.
+- **Same outlets.** At the 4 fixed outlet cells its elevation equals the lidar's exactly (largest difference 0.0 m); the outlet elevations run from 36.9 to 47.3 m. The fitted AD surface and the linear split surface at the field values agree with the lidar at the same cells in the same way.
+- **Same cells.** It is defined on exactly the lidar's domain cells (3,145,269), with none missing.
+- **Relief.** Its lowest point is the lowest outlet, 36.9 m, and its highest point is 8,021 m: 7,984 m of relief over the domain and 7,980 m inside the study area. The lidar's are 281 m and 273 m; the fitted AD surface's 307 m and 233 m; the linear split surface's at the field values 769 m and 402 m.
+- **Where the top is.** The highest cell is 1,566 m in a straight line from the nearest outlet, where the lidar stands at 314 m. A rise of about 8,000 m over that distance is a mean gradient near 5, of the same order as the measured median hillslope gradient (9.1 × the lidar's 0.37, about 3.4).
+- **So the 6,021 to 7,679 m in the window is the model, not a boundary fault.** Its recorded misfit to the lidar's elevations inside the study area is 36,391,431 m², a root of about 6,033 m.
 
 ### 3.1 Earlier versions of Figure 1, kept for the record
 
@@ -178,10 +245,12 @@ Notes on the rows.
 
 ## 7. Figures checked
 
-I rendered and looked at all eight figures. The 3D versions of Figures 1 and 3 were redrawn twice: in the first drawing the views were cut off at the panel edges and the 50 m bar was missing; in the second the bar's label was hidden under the next row, so the bar moved to the front-left edge. Every row shows the same window from the same viewpoint (the valley that drains to the front corner is in the same place in each), the views are readable at page width, and the colour bars do not cover the labels. One blemish is left: the right corner of some surfaces touches its colour bar. The shaded-relief versions and the other kept figures are as checked before, redrawn under their kept names. Figure 2 is as before.
+I rendered and looked at all eight figures. Figures 1 and 3 with the channel-head panel were drawn twice: in the first drawing the F labels sat on the reference line, a dot panel covered the end of one colour-bar label, and the three "matches" headings differed. In the second, no labels overlap, the three dot panels share the axis 0.1 to 10, and the rows without a score say why in words. The caption of each is "What it shows" only, two sentences. The shaded-relief versions were not redrawn and do not have the head panel. Figure 2 is as before.
 
 ## 8. Choices made
 
+- **Absolute F on the figure:** the directive asks for F ÷ real. I added the absolute F under each head dot and both real-landscape F values in the lidar row, because the ratio alone reads as a pass for the AD model.
+- **Split rows without their own network are left unscored,** as directed, although Addendum 33 did score one such surface (the nonlinear one-pass row) by applying the head rule to it; that row is in Table 3 with its network named.
 - **3D views:** I had no code for the manuscript's Figure 4 insets, so I matched their look from the figure itself (oblique view, terrain colours by elevation, shading). I kept the 400 m window of the previous paste; the manuscript showed whole tiles. I chose true vertical scale so that steepness can be compared by eye between rows, and compressed only the one surface that would not fit.
 - **Value labels on the two-panel figure:** one decimal from 2.0 up, two below, so 1.02 and 0.96 can be told apart.
 - **AD crest marker on the three-row figure:** the paste asks for two markers per row. The AD surface has 16 crest cells, under my floor of 50, so its row has one marker and a note. Drawing its 0.96 would read as a match.
@@ -193,7 +262,7 @@ I rendered and looked at all eight figures. The 3D versions of Figures 1 and 3 w
 
 ## 9. Files and jobs
 
-- Scripts: `reports/v2/scripts/a34c_tiles.py` (cuts the stored surfaces to the study-area box for the relief panels), `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all eight figures, the table).
+- Scripts: `reports/v2/scripts/a34c_heads.py` (the head scores and the AD surface check), `reports/v2/scripts/a34c_tiles.py` (cuts the stored surfaces to the study-area box for the relief panels), `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all eight figures, the table).
 - Figures: `reports/v2/figures/a34c/fig1_scorecard.png` and `fig3_scorecard_fitted.png` (with 3D views), `fig1_scorecard_hillshade.png` and `fig3_scorecard_fitted_hillshade.png` (the same with shaded relief), `fig1_scorecard_2panels.png`, `fig1_scorecard_3rows.png`, `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
-- Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). 55197649 `a34c_tiles` (24 s: loads eight stored surfaces and cuts them, nothing measured). 55198039, 55198127 and 55198344 `a34c_figs` (about 1 min each: the figure script, run as a job because the 3D drawing is heavier; the second and third were layout changes). Before the 3D views the figures were drawn from the stored numbers and that small file in a few seconds on the login node.
+- Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). 55197649 `a34c_tiles` (24 s: loads eight stored surfaces and cuts them, nothing measured). 55198039, 55198127 and 55198344 `a34c_figs` (about 1 min each: the figure script, run as a job because the 3D drawing is heavier; the second and third were layout changes), 55199925 `a34c_heads` (41 s: the head rules on the AD surface at the field values and F for every row), 55200206 and 55200455 `a34c_figs` (about 1 min each: the head panel, then its labels). Two further figure jobs, 55199343 and 55199522, drew a true-scale version that was reverted. Before the 3D views the figures were drawn from the stored numbers and that small file in a few seconds on the login node.
 - Nothing reads the `channels` or `channel_heads` layers of `md1989_fig3.gpkg`.

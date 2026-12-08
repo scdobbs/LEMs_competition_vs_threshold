@@ -304,6 +304,8 @@ def main() -> None:
     def times(v: float) -> str:
         return f"{v:.1f}×" if v >= 1.95 else f"{v:.2f}×"
 
+    AXIS = (0.1, 10.0)      # the one log axis of the landscape scorecards' dot panels
+
     labs = ("AD", "Linear split", "Nonlinear split")
     fig, axs = plt.subplots(1, 2, figsize=(8.6, 2.9), sharey=True)
     for ax, lane, ttl in zip(axs, ("crest", "gradient"), ("Ridge crests", "Hillslope steepness"), strict=True):
@@ -405,11 +407,13 @@ def main() -> None:
         if rel > Z_CAP:
             fig.text(pos.x0 + 0.5 * pos.width, pos.y0 - 0.005 * pos.height, f"height compressed {rel / zr:.1f}× to fit", ha="center", va="bottom", fontsize=7.5, color="0.15")
 
-    def landscape_card(name: str, title: str, card: list[tuple[str, str, str, float | None, float | None]], what_l: str, three_d: bool = False) -> None:
+    lidar_heads_label = ""
+
+    def landscape_card(name: str, title: str, card: list[tuple], what_l: str, three_d: bool = False) -> None:
         nr = len(card)
-        fig = plt.figure(figsize=(8.4, 1.92 * nr + 0.9))
-        gs = fig.add_gridspec(nr, 4, width_ratios=(0.95, 1.2, 1.1, 1.1) if three_d else (1.15, 1.0, 1.2, 1.2), left=0.01, right=0.975, top=1 - 0.95 / (1.92 * nr + 0.9), bottom=0.62 / (1.92 * nr + 0.9), hspace=0.07, wspace=0.34 if three_d else 0.2)
-        for i, (lab, sub, key, vc, vg) in enumerate(card):
+        fig = plt.figure(figsize=(10.4, 1.92 * nr + 1.05))
+        gs = fig.add_gridspec(nr, 5, width_ratios=(1.05, 1.2, 1.1, 1.1, 1.1) if three_d else (1.15, 1.0, 1.2, 1.2, 1.2), left=0.01, right=0.975, top=1 - 1.1 / (1.92 * nr + 1.05), bottom=0.62 / (1.92 * nr + 1.05), hspace=0.07, wspace=0.34 if three_d else 0.2)
+        for i, (lab, sub, key, vc, vg, vh) in enumerate(card):
             axl = fig.add_subplot(gs[i, 0])
             axl.axis("off")
             axl.text(0.97, 0.56 if sub else 0.5, lab, ha="right", va="bottom" if sub else "center", fontsize=9.5, transform=axl.transAxes)
@@ -418,7 +422,7 @@ def main() -> None:
             if three_d:
                 oblique(fig, gs[i, 1], key, i == 0)
                 if i == 0:
-                    fig.text(sum(gs[0, 1].get_position(fig).intervalx) / 2, gs[0, 1].get_position(fig).y1 + 0.3 / (1.92 * nr + 0.9), "Oblique view, coloured by elevation", ha="center", va="bottom", fontsize=10.5)
+                    fig.text(sum(gs[0, 1].get_position(fig).intervalx) / 2, gs[0, 1].get_position(fig).y1 + 0.3 / (1.92 * nr + 1.05), "Oblique view,\ncoloured by elevation", ha="center", va="bottom", fontsize=10.5)
             else:
                 axr = fig.add_subplot(gs[i, 1])
                 hs, ext = relief(key)
@@ -438,25 +442,37 @@ def main() -> None:
                     axr.plot([25, 75], [22, 22], color="k", lw=2.5, solid_capstyle="butt")
                     axr.text(50, 34, "50 m", ha="center", va="bottom", fontsize=8, color="k", bbox={"facecolor": "w", "edgecolor": "none", "pad": 1.2, "alpha": 0.85})
                     axr.set_title("Shaded relief", fontsize=10.5, pad=20)
-            for j, (v, ttl) in enumerate(((vc, "Ridge crests"), (vg, "Hillslope steepness"))):
+            panels = ((vc, "Hilltop curvature,\n∇²z at crests", "model ÷ lidar", "too few ridge crests\nto measure"), (vg, "Hillslope gradient,\n|∇z|", "model ÷ lidar", ""),
+                      (vh, "Channel heads,\nF score", "model ÷ real landscape", "not scored\n(lidar network)"))
+            for j, (v, ttl, xlab, none_text) in enumerate(panels):
                 ax = fig.add_subplot(gs[i, 2 + j])
+                ax.set_facecolor("none")
+                fabs = None
+                if isinstance(v, tuple):
+                    v, fabs = v
                 if v is None:
-                    ax.text(1.12, 0, "too few ridge crests\nto measure", ha="left", va="center", fontsize=9, color="0.15")
-                elif v < 0.5 or v > 10.0:
-                    xe = 0.515 if v < 0.5 else 9.7
-                    ax.annotate("", xy=(xe, 0), xytext=(xe * 1.45 if v < 0.5 else xe / 1.45, 0), arrowprops={"arrowstyle": "-|>", "color": K_C, "lw": 2.2, "mutation_scale": 16}, zorder=5)
-                    ax.text(xe * 1.52 if v < 0.5 else xe / 1.52, 0, times(v), ha="left" if v < 0.5 else "right", va="center", fontsize=9.5, color="0.15")
+                    ax.text(1.15, 0, none_text, ha="left", va="center", fontsize=8.5, color="0.15")
+                elif v < AXIS[0] or v > AXIS[1]:
+                    low = v < AXIS[0]
+                    xe = AXIS[0] * 1.03 if low else AXIS[1] / 1.03
+                    ax.annotate("", xy=(xe, 0), xytext=(xe * 1.6 if low else xe / 1.6, 0), arrowprops={"arrowstyle": "-|>", "color": K_C, "lw": 2.2, "mutation_scale": 16}, zorder=5)
+                    ax.text(xe * 1.7 if low else xe / 1.7, 0, times(v), ha="left" if low else "right", va="center", fontsize=9.5, color="0.15")
                 else:
                     ax.plot(v, 0, marker="o", color=K_C, ms=10, ls="none", zorder=4)
                     if i > 0:
-                        left = v < 1 or v > 5
+                        left = v < 1 or v > 4
                         ax.annotate(times(v), (v, 0), xytext=(-9, 0) if left else (9, 0), textcoords="offset points", ha="right" if left else "left", va="center", fontsize=9.5, color="0.15")
+                    if fabs is not None and i > 0:
+                        left = v < 1 or v > 4
+                        ax.annotate(f"F {fabs:.2f}", (v, 0), xytext=(-9, -11) if left else (9, -11), textcoords="offset points", ha="right" if left else "left", va="top", fontsize=8, color="0.3")
+                    elif fabs is not None:
+                        ax.annotate(lidar_heads_label, (v, 0), xytext=(9, 0), textcoords="offset points", ha="left", va="center", fontsize=7.5, color="0.3")
                 ax.axvline(1.0, color="k", lw=1.2, zorder=2)
                 ax.set_xscale("log")
-                ax.set_xlim(0.5, 10.0)
+                ax.set_xlim(*AXIS)
                 ax.set_ylim(-1, 1)
-                ax.set_xticks([0.5, 1, 2, 5, 10])
-                ax.set_xticklabels(["0.5", "1", "2", "5", "10"] if i == nr - 1 else [])
+                ax.set_xticks([0.1, 0.3, 1, 3, 10])
+                ax.set_xticklabels(["0.1", "0.3", "1", "3", "10"] if i == nr - 1 else [])
                 ax.minorticks_off()
                 ax.set_yticks([])
                 ax.grid(axis="x", color="0.9", zorder=0)
@@ -466,10 +482,10 @@ def main() -> None:
                     ax.spines["bottom"].set_visible(False)
                     ax.tick_params(axis="x", length=0)
                 else:
-                    ax.set_xlabel("model ÷ lidar")
+                    ax.set_xlabel(xlab)
                 if i == 0:
-                    ax.set_title(ttl, fontsize=10.5, pad=20)
-                    ax.text(1.0, 1.04, "matches the real landscape", ha="center", va="bottom", fontsize=8.5)
+                    ax.set_title(ttl, fontsize=10, pad=20)
+                    ax.text(1.0, 1.04, "matches the real landscape", ha="center", va="bottom", fontsize=8)
         fig.suptitle(title, y=0.997)
         save(fig, name, "", what_l, y=0.012)
 
@@ -481,19 +497,36 @@ def main() -> None:
         v = by[key]["q"]["K_over_K0"]
         return f"K {v:.1f} × field" if v >= 1.95 else f"K {v:.2f} × field"
 
-    lid_row = ("Real landscape\n(lidar)", "", "lidar", 1.0, 1.0)
-    for nm1, nm3, td in (("fig1_scorecard_hillshade.png", "fig3_scorecard_fitted_hillshade.png", False), ("fig1_scorecard.png", "fig3_scorecard_fitted.png", True)):
-        landscape_card(nm1, "With the field's K and D, which model looks like the real landscape?",
-                     [lid_row, ("AD", "", "AD_scaled", *ratios("AD_scaled")), ("Linear split", "", "LS_scaled", *ratios("LS_scaled")),
-                      ("Nonlinear split", "relief: the stored run at\nD/U 77 m, the nearest", "NL_D0.0050", *ratios("NL_heim"))],
-                     f"With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests {times(nl['ratio']['crest'][0])}, steepness {times(nl['ratio']['gradient'][0])}). "
-                     f"The linear split model has the crests ({times(ls_['ratio']['crest'][0])}) but hillslopes {times(ls_['ratio']['gradient'][0])} as steep; the AD model has too few ridge crests to measure and is {times(ad['ratio']['gradient'][0])} as steep.", three_d=td)
-        fit = {k: ratios(k) for k in ("AD_1m", "AD_8m", "LS_fit", "NL_Kcheck")}
-        landscape_card(nm3, "When K and D are fitted, can any model look like the real landscape?",
-                     [lid_row, ("AD, K and D fitted\nat 1 m", kx("AD_1m"), "AD_1m", *fit["AD_1m"]), ("AD, K and D fitted\nat 8 m", kx("AD_8m"), "AD_8m_own_grid", *fit["AD_8m"]),
-                      ("Linear split,\nK and D fitted", kx("LS_fit"), "LS_fit", *fit["LS_fit"]), ("Nonlinear split,\nK fitted (D 0.003)", kx("NL_Kcheck"), "NL_Kcheck", *fit["NL_Kcheck"])],
-                     f"No fitted model matches the lidar on both: the AD model's crests are {times(fit['AD_1m'][0])} (1 m) and {times(fit['AD_8m'][0])} (8 m) as sharp with K {by['AD_1m']['q']['K_over_K0']:.1f} and {by['AD_8m']['q']['K_over_K0']:.1f} × the field's, "
-                     f"and the linear split model's are {times(fit['LS_fit'][0])}. The nonlinear split model with K fitted is the nearest (crests {times(fit['NL_Kcheck'][0])}, steepness {times(fit['NL_Kcheck'][1])}).", three_d=td)
+    # channel heads (a34c_heads.py): F at 50 m divided by the real landscape's F under the same head rule. AD rows use the
+    # incision-to-diffusion rule calibrated at the mapped heads (the AD model's best); a split surface solved on the lidar's
+    # network is not scored.
+    HT = load_json(os.path.join(run_dir(), "heads", "table.json"))["rows"]
+
+    def heads(code: str | None) -> tuple[float, float] | None:
+        if code is None:
+            return None
+        q = HT[code]["rates"]["50"]
+        return float(q["F_over_real"]), float(q["F"])
+
+    f_obs, f_obsr = HT["OBS"]["rates"]["50"]["F"], HT["OBSR"]["rates"]["50"]["F"]
+    lid_row = ("Real landscape\n(lidar)", "", "lidar", 1.0, 1.0, (1.0, f_obs))
+    lidar_heads_label = f"F {f_obs:.2f} (area × slope²)\nF {f_obsr:.2f} (AD's rule)"
+    hf, h1, h8 = heads("ADF_R"), heads("ADR"), heads("ADR_dx8")
+    heads_note = (f"under the AD model's best head rule the real landscape itself scores F {f_obsr:.2f} (against {f_obs:.2f} under area × slope²), and the split surfaces, solved on the lidar's channel network, are not scored")
+    landscape_card("fig1_scorecard.png", "With the field's K and D, which model looks like the real landscape?",
+                   [lid_row, ("AD", "", "AD_scaled", *ratios("AD_scaled"), hf), ("Linear split", "", "LS_scaled", *ratios("LS_scaled"), None),
+                    ("Nonlinear split", "relief: the stored run at\nD/U 77 m, the nearest", "NL_D0.0050", *ratios("NL_heim"), None)],
+                   f"With K₀ and Heimsath's D/U of 71 m the nonlinear split model is near the lidar in curvature ({times(nl['ratio']['crest'][0])}) and gradient ({times(nl['ratio']['gradient'][0])}), the linear split model "
+                   f"has the curvature ({times(ls_['ratio']['crest'][0])}) but {times(ls_['ratio']['gradient'][0])} the gradient, and the AD model has too few crests to measure and {times(ad['ratio']['gradient'][0])} the gradient. "
+                   f"The AD model's head score is {times(hf[0])} the real landscape's (F {hf[1]:.2f}), but {heads_note}.", three_d=True)
+    fit = {k: ratios(k) for k in ("AD_1m", "AD_8m", "LS_fit", "NL_Kcheck")}
+    landscape_card("fig3_scorecard_fitted.png", "When K and D are fitted, can any model look like the real landscape?",
+                   [lid_row, ("AD, K and D fitted\nat 1 m", kx("AD_1m"), "AD_1m", *fit["AD_1m"], h1), ("AD, K and D fitted\nat 8 m", kx("AD_8m"), "AD_8m_own_grid", *fit["AD_8m"], h8),
+                    ("Linear split,\nK and D fitted", kx("LS_fit"), "LS_fit", *fit["LS_fit"], None),
+                    ("Nonlinear split, K fitted,\nD set at 0.003 (elevations\ncan't pick D)", kx("NL_Kcheck"), "NL_Kcheck", *fit["NL_Kcheck"], None)],
+                   f"No fitted model matches the lidar in both curvature and gradient: AD {times(fit['AD_1m'][0])} and {times(fit['AD_1m'][1])} at 1 m, {times(fit['AD_8m'][0])} and {times(fit['AD_8m'][1])} at 8 m; linear split "
+                   f"{times(fit['LS_fit'][0])} and {times(fit['LS_fit'][1])}; nonlinear split, the nearest, {times(fit['NL_Kcheck'][0])} and {times(fit['NL_Kcheck'][1])}. "
+                   f"The AD model's head scores are {times(h1[0])} (1 m, F {h1[1]:.2f}) and {times(h8[0])} (8 m, F {h8[1]:.2f}) the real landscape's, but {heads_note}.", three_d=True)
 
     # ---- figure 2
     lad = sorted((q for q in per.values() if q.get("ladder")), key=lambda q: q["D"])
