@@ -11,6 +11,8 @@ Input: `$GROUP_HOME/lemcvt_results/20261208T192125Z_a34b_ttv_K_D_recovery/measur
 
 **Revised again, 13:30 PST (paste a34c-3).** Figure 1 is now a simple scorecard: the three models at K₀ and Heimsath's D/U of 71 m, with crest sharpness and hillslope gradient only. Every fitted row and the other nonlinear D rows moved to Table 2. The ten-row figure is kept for the record as `figures/a34c/fig1_scorecard_full.png` (section 3.1). No number changed.
 
+**Revised again, 13:35 PST (paste a34c-4).** Figure 1 is now two panels, ridge crests and hillslope steepness, with one dot per model and its value beside it. The intervals, the field bars and the interpolation are in Table 1 and the notes, not on the figure. The three-row figure is kept as `figures/a34c/fig1_scorecard_3rows.png` (section 3.1). New captions are "What it shows" only; the kept figures and Figure 2 keep the captions they had. No number changed.
+
 Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median over the surface's own crest cells inside the M&D study area. **Hillslope gradient**: the gradient of the surface smoothed at 2 m, median over interior hillslope cells inside the study area, valley floor excluded. **K₀**: the channel coefficient from the lidar's channel profiles. **Heimsath's D**: 0.0025 m²/yr, measured where ridgetops lower at 35 m/Myr, so D/U = 71 m. **Match**: the model's 68 % interval overlaps the field value's 68 % interval.
 
 ## 1. Summary
@@ -54,9 +56,13 @@ Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median
 
 ![Figure 1. With the field's K and D, which model looks like the real landscape?](figures/a34c/fig1_scorecard.png)
 
-*How to read.* Each row is a model at the field's K₀ and Heimsath's D/U (71 m). Circle: crest sharpness over the lidar's. Triangle: hillslope gradient over the lidar's. 1 is a match; right is too sharp or steep.
+*What it shows.* With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests 0.96×, steepness 0.95×). The linear split model has the crests (1.02×) but hillslopes 2.0× as steep; the AD model forms no ridges and is 9.1× as steep.
 
-*What it shows.* Hillslopes: AD 9.08 × the lidar's, linear split 2.01 ×, nonlinear split 0.95 ×. Crests: linear split 1.02 ×, nonlinear split 0.96 ×; the AD surface has 16 crest cells, too few to measure.
+What is not on the figure:
+
+- **The nonlinear split values are interpolated,** 67 % of the way in log D between the stored runs at D 0.004 and 0.005 (Table 2 has both). No stored run sits at D/U 71 m.
+- **The 68 % intervals** are in Table 1. By the overlap rule the linear and nonlinear crests match the lidar's, and no model's steepness does; the nonlinear model's interval ends at 0.96 against a field bar that starts at 0.97.
+- **"No ridges formed"** is the directive's wording for the AD row. Measured: the crest rule finds 16 crest cells in 3 segments on the AD surface against the lidar's 1,654 in 311.
 
 **Table 1. The three rows of Figure 1,** each at K₀ and Heimsath's D/U of 71 m (D = 0.0046 m²/yr at 65 m/Myr), with each model's 68 % interval in brackets. Closer to 1 is better.
 
@@ -82,7 +88,13 @@ Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median
 | Nonlinear split model, stored run used in the interpolation, D 0.004 (table only) | 0.004 (held) | 62 | 1.00 (held) | 1.10 (1.00 to 1.13) | 0.98 (0.97 to 0.99) | K, crest, gradient | yes |
 | Nonlinear split model, stored run used in the interpolation, D 0.005 (table only) | 0.005 (held) | 77 | 1.00 (held) | 0.89 (0.71 to 0.91) | 0.93 (0.92 to 0.94) | K | no |
 
-### 3.1 The ten-row scorecard, kept for the record
+### 3.1 Earlier versions of Figure 1, kept for the record
+
+![The three-row scorecard, with 68 % intervals and field bars.](figures/a34c/fig1_scorecard_3rows.png)
+
+*How to read.* Each row is a model at the field's K₀ and Heimsath's D/U (71 m). Circle: crest sharpness over the lidar's. Triangle: hillslope gradient over the lidar's. 1 is a match; right is too sharp or steep.
+
+*What it shows.* Hillslopes: AD 9.08 × the lidar's, linear split 2.01 ×, nonlinear split 0.95 ×. Crests: linear split 1.02 ×, nonlinear split 0.96 ×; the AD surface has 16 crest cells, too few to measure.
 
 ![The ten-row scorecard. Which model gets K, crest shape and slope right at once?](figures/a34c/fig1_scorecard_full.png)
 
@@ -137,12 +149,13 @@ Notes on the rows.
 
 ## 7. Figures checked
 
-I rendered and looked at all three figures. The simple Figure 1 was drawn once and needed no change: three rows, two markers each, no labels overlap, the nonlinear row's markers are pale, and the AD row carries the words "too few crests to measure (16 cells)" in place of a crest marker. Its caption is 77 words. The ten-row figure is the one checked in the item 6 revision, redrawn under its new file name and looked at again. Figure 2 is as before.
+I rendered and looked at all four figures. The two-panel Figure 1 was redrawn once: the 9.1× label ran past the right edge of the steepness panel, so labels of values above 5 now sit to the left of the dot. No labels overlap; both panels share the axis 0.5 to 10. The three-row and ten-row figures are as checked before, redrawn under their kept names. Figure 2 is as before.
 
 ## 8. Choices made
 
-- **AD crest marker on the simple figure:** the paste asks for two markers per row. The AD surface has 16 crest cells, under my floor of 50, so its row has one marker and a note. Drawing its 0.96 would read as a match.
-- **Row labels on the simple figure** carry the model name only; D/U 71 m is in the caption and Table 1.
+- **Value labels on the two-panel figure:** one decimal from 2.0 up, two below, so 1.02 and 0.96 can be told apart.
+- **AD crest marker on the three-row figure:** the paste asks for two markers per row. The AD surface has 16 crest cells, under my floor of 50, so its row has one marker and a note. Drawing its 0.96 would read as a match.
+- **Row labels on the three-row figure** carry the model name only; D/U 71 m is in the caption and Table 1.
 - **Hollow markers (ten-row figure only):** the K marker is hollow when K was held; the crest and gradient markers are hollow when D was held, because D is the parameter behind both.
 - **Lanes:** the three ratios of a row sit on three levels of the row, each over its own bar.
 - **K has no model interval,** so its rule is the value inside the bar.
@@ -150,7 +163,7 @@ I rendered and looked at all three figures. The simple Figure 1 was drawn once a
 
 ## 9. Files and jobs
 
-- Scripts: `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all three figures, the table).
-- Figures: `reports/v2/figures/a34c/fig1_scorecard.png` (simple), `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
+- Scripts: `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all four figures, the table).
+- Figures: `reports/v2/figures/a34c/fig1_scorecard.png` (two panels), `fig1_scorecard_3rows.png`, `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
 - Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). The figures were drawn from the stored numbers in a few seconds on the login node.
 - Nothing reads the `channels` or `channel_heads` layers of `md1989_fig3.gpkg`.

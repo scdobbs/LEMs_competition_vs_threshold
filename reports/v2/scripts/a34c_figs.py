@@ -18,6 +18,8 @@ and no crest match.
 Figure 2: crest sharpness / the lidar's against D / U for the nonlinear ladder.
 Figure 1 itself (paste a34c-3) is the simple scorecard: the three models at K0 and Heimsath's D/U only, crest and gradient markers only;
 the ten-row figure above is kept as fig1_scorecard_full.png.
+Paste a34c-4 replaced it again with a two-panel figure (one dot per model per panel, no bars or intervals, caption "What it shows"
+only); the three-row figure is kept as fig1_scorecard_3rows.png.
 Writes reports/v2/figures/a34c/ and <A34C run>/post/{captions.json, table.md}.
 """
 from __future__ import annotations
@@ -55,7 +57,7 @@ def num(x: float | None) -> str:
 
 def save(fig, name: str, how: str, what: str, y: float = -0.02) -> None:
     os.makedirs(FIG_DIR, exist_ok=True)
-    fig.text(0.01, y, f"How to read: {how}\nWhat it shows: {what}", ha="left", va="top", fontsize=8.5, wrap=True, transform=fig.transFigure)
+    fig.text(0.01, y, f"How to read: {how}\nWhat it shows: {what}" if how else f"What it shows: {what}", ha="left", va="top", fontsize=8.5, wrap=True, transform=fig.transFigure)
     fig.savefig(os.path.join(FIG_DIR, name), dpi=170, bbox_inches="tight", facecolor="white")
     plt.close(fig)
     CAPTIONS[name] = {"how": how, "what": what}
@@ -289,7 +291,45 @@ def main() -> None:
     nwords = len((how_s + " " + what_s).split()) + 7      # the two lead-ins
     assert nwords < 80, nwords
     print("simple caption words:", nwords)
-    save(fig, "fig1_scorecard.png", how_s, what_s, y=0.0)
+    save(fig, "fig1_scorecard_3rows.png", how_s, what_s, y=0.0)
+
+    # ---- figure 1, two panels (paste a34c-4): one dot per model per panel, the value beside it, nothing else
+    def times(v: float) -> str:
+        return f"{v:.1f}×" if v >= 1.95 else f"{v:.2f}×"
+
+    labs = ("AD", "Linear split", "Nonlinear split")
+    fig, axs = plt.subplots(1, 2, figsize=(8.6, 2.9), sharey=True)
+    for ax, lane, ttl in zip(axs, ("crest", "gradient"), ("Ridge crests", "Hillslope steepness"), strict=True):
+        for i, (r, _lab) in enumerate(srows):
+            y = ns - 1 - i
+            v = r["ratio"][lane][0]
+            if v is None:
+                ax.text(1.12, y, "no ridges formed", ha="left", va="center", fontsize=9.5, color="0.15")
+                continue
+            assert 0.5 <= v <= 10.0, v
+            ax.plot(v, y, marker="o", color=K_C, ms=10, ls="none", zorder=4)
+            ax.annotate(times(v), (v, y), xytext=(-9, 0) if (v < 1 or v > 5) else (9, 0), textcoords="offset points", ha="right" if (v < 1 or v > 5) else "left", va="center", fontsize=9.5, color="0.15")
+        ax.axvline(1.0, color="k", lw=1.2, zorder=2)
+        ax.text(1.0, ns - 0.42, "matches the real landscape", ha="center", va="bottom", fontsize=8.5)
+        ax.set_xscale("log")
+        ax.set_xlim(0.5, 10.0)
+        ax.set_xticks([0.5, 1, 2, 5, 10])
+        ax.set_xticklabels(["0.5", "1", "2", "5", "10"])
+        ax.minorticks_off()
+        ax.set_ylim(-0.5, ns - 0.45)
+        ax.set_yticks([ns - 1 - i for i in range(ns)])
+        ax.set_yticklabels(labs)
+        ax.tick_params(axis="y", length=0)
+        ax.set_xlabel("model ÷ lidar")
+        ax.set_title(ttl, pad=20)
+        ax.grid(axis="x", color="0.9", zorder=0)
+        for s in ("top", "right", "left"):
+            ax.spines[s].set_visible(False)
+    fig.suptitle("With the field's K and D, which model looks like the real landscape?", y=1.0)
+    fig.tight_layout(rect=(0, 0.02, 1, 0.97), w_pad=3.0)
+    save(fig, "fig1_scorecard.png", "",
+         f"With K₀ and Heimsath's D/U of 71 m, only the nonlinear split model is near the lidar on both (crests {times(nl['ratio']['crest'][0])}, steepness {times(nl['ratio']['gradient'][0])}). "
+         f"The linear split model has the crests ({times(ls_['ratio']['crest'][0])}) but hillslopes {times(ls_['ratio']['gradient'][0])} as steep; the AD model forms no ridges and is {times(ad['ratio']['gradient'][0])} as steep.", y=0.0)
 
     # ---- figure 2
     lad = sorted((q for q in per.values() if q.get("ladder")), key=lambda q: q["D"])
