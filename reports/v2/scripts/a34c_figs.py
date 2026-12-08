@@ -16,6 +16,8 @@ Held rows use the same field values for every model (K0 and Heimsath's D/U of 71
 between the stored runs at D 0.004 and 0.005 (pale markers). A surface with fewer than MIN_CREST crest cells gets no crest marker
 and no crest match.
 Figure 2: crest sharpness / the lidar's against D / U for the nonlinear ladder.
+Figure 1 itself (paste a34c-3) is the simple scorecard: the three models at K0 and Heimsath's D/U only, crest and gradient markers only;
+the ten-row figure above is kept as fig1_scorecard_full.png.
 Writes reports/v2/figures/a34c/ and <A34C run>/post/{captions.json, table.md}.
 """
 from __future__ import annotations
@@ -223,7 +225,71 @@ def main() -> None:
             + "A K marker on 1 that is hollow matches by construction, because K was set to K₀. "
             + ""
             + ("Left out because not stored: " + "; ".join(missing) + ". " if missing else "") + ("Rows without all three ratios: " + "; ".join(notes) + "." if notes else "Every row has all three ratios."))
-    save(fig, "fig1_scorecard.png", how, what, y=0.0)
+    save(fig, "fig1_scorecard_full.png", how, what, y=0.0)
+
+    # ---- figure 1, the simple scorecard (paste a34c-3): the three models at the field's K and D only, crest and gradient only
+    by = {r["key"]: r for r in all_rows}
+    srows = [(by["AD_scaled"], "AD model"), (by["LS_scaled"], "Linear split model"), (by["NL_heim"], "Nonlinear split model\n(interpolated between\nD 0.004 and 0.005)")]
+    xl = (0.5, 12.0)
+    ns = len(srows)
+    fig, ax = plt.subplots(figsize=(7.6, 3.6))
+    for i, (r, _lab) in enumerate(srows):
+        y0 = ns - 1 - i
+        if i % 2 == 0:
+            ax.axhspan(y0 - 0.5, y0 + 0.5, color="0.965", zorder=0)
+        for lane, col, mk, dy in (("crest", CREST_C, "o", 0.17), ("gradient", GRAD_C, "^", -0.17)):
+            y = y0 + dy
+            lo, hi = bands[lane]
+            ax.add_patch(Rectangle((lo, y - 0.1), hi - lo, 0.2, facecolor=col, alpha=0.3, edgecolor="none", zorder=1))
+            v, ci = r["ratio"][lane]
+            if v is None:
+                ax.text(xl[1] / 1.05, y, f"too few crests to measure ({r['q']['n_crest']} cells)", ha="right", va="center", fontsize=8.5, color="0.15", zorder=5)
+                continue
+            if v > xl[1] or v < xl[0]:
+                high = v > xl[1]
+                xe = xl[1] / 1.03 if high else xl[0] * 1.03
+                ax.annotate("", xy=(xe, y), xytext=(xe / 1.22 if high else xe * 1.22, y), arrowprops={"arrowstyle": "-|>", "color": col, "lw": 1.8}, zorder=5)
+                ax.text(xe / 1.26 if high else xe * 1.26, y, num(v), ha="right" if high else "left", va="center", fontsize=8.5, color="0.15", zorder=5)
+                continue
+            if ci:
+                ax.plot([max(ci[0], xl[0]), min(ci[1], xl[1])], [y, y], color=col, lw=2.2, solid_capstyle="butt", zorder=3)
+                for e in ci:
+                    if xl[0] < e < xl[1] and ci[1] / ci[0] > 1.10:
+                        ax.plot([e, e], [y - 0.07, y + 0.07], color=col, lw=1.4, zorder=3)
+            ax.plot(v, y, marker=mk, color=col, mfc=to_rgba(col, 0.35) if r["q"].get("interp") else col, mec=col, mew=1.6, ms=8.5, ls="none", zorder=4)
+    ax.axvline(1.0, color="k", lw=1.0, zorder=2)
+    ax.set_xscale("log")
+    ax.set_xlim(*xl)
+    xt = [0.5, 1, 2, 5, 10]
+    ax.set_xticks(xt)
+    ax.set_xticklabels([f"{t:g}" for t in xt])
+    ax.minorticks_off()
+    ax.set_ylim(-0.5, ns - 0.5)
+    ax.set_yticks([ns - 1 - i for i in range(ns)])
+    ax.set_yticklabels([lab for _r, lab in srows])
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlabel("model ÷ lidar (logarithmic axis); 1 is a match")
+    ax.grid(axis="x", color="0.88", zorder=0)
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+    leg = [Line2D([], [], marker="o", color=CREST_C, ms=8, ls="none", label="crest sharpness ÷ the lidar's"),
+           Line2D([], [], marker="^", color=GRAD_C, ms=8, ls="none", label="hillslope gradient ÷ the lidar's"),
+           Line2D([], [], marker="|", color="0.3", ms=8, lw=2.2, label="line: the model's 68 % interval"),
+           Patch(facecolor="0.5", alpha=0.35, label="shaded bar: the field value's 68 % uncertainty"),
+           Line2D([], [], marker="o", color="0.3", mfc=to_rgba("0.3", 0.35), mew=1.6, ms=8, ls="none", label="pale: interpolated, not a stored run")]
+    fig.legend(handles=leg, loc="lower center", ncol=2, bbox_to_anchor=(0.5, 0.0), frameon=False)
+    fig.suptitle("With the field's K and D, which model looks like the real landscape?", y=0.995)
+    fig.tight_layout(rect=(0, 0.2, 1, 0.97))
+    ad, ls_, nl = (r for r, _lab in srows)
+    how_s = ("Each row is a model at the field's K₀ and Heimsath's D/U (71 m). Circle: crest sharpness over the lidar's. Triangle: hillslope gradient over the lidar's. "
+             "1 is a match; right is too sharp or steep.")
+    what_s = (f"Hillslopes: AD {num(ad['ratio']['gradient'][0])} × the lidar's, linear split {num(ls_['ratio']['gradient'][0])} ×, nonlinear split {num(nl['ratio']['gradient'][0])} ×. "
+              f"Crests: linear split {num(ls_['ratio']['crest'][0])} ×, nonlinear split {num(nl['ratio']['crest'][0])} ×; "
+              + (f"the AD surface has {ad['q']['n_crest']} crest cells, too few to measure." if ad["few_crests"] else f"AD {num(ad['ratio']['crest'][0])} ×."))
+    nwords = len((how_s + " " + what_s).split()) + 7      # the two lead-ins
+    assert nwords < 80, nwords
+    print("simple caption words:", nwords)
+    save(fig, "fig1_scorecard.png", how_s, what_s, y=0.0)
 
     # ---- figure 2
     lad = sorted((q for q in per.values() if q.get("ladder")), key=lambda q: q["D"])
