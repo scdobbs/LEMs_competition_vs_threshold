@@ -106,20 +106,20 @@ def main() -> None:
     bx.grid(axis="x", color="0.92", zorder=0)
     bx.legend(loc="upper right", fontsize=9)
     fig.suptitle("Does each model put its channel heads where the field heads are, and no more of them?", y=1.0, fontsize=13)
-    how = ("Each point or bar is one surface with one head rule. Blue circles are the AD model under three rules, red squares and the diamond are the split models under the area × slope² rule at 876 m², and the grey "
-           "star is the real lidar under that same rule, which shows what the rule itself can do. Distances are measured along the lidar's 1 m flow paths, down from each of two heads to where their paths first meet. "
-           "Left: across, the hit rate, the share of the 67 mapped heads that have one of the surface's heads within 50 m; up, the accuracy, the share of the surface's own heads (inside the M&D study area) that are within "
-           "50 m of a mapped head. The short line through each point runs from its values at 25 m (lower left end) to its values at 100 m (upper right end). The top-right corner is best: every mapped head found and no "
-           "head without a mapped head near it. A surface that makes many heads moves right and down. Right: the all-heads misfit of Addendum 33, in which every head of the larger set (the surface's heads or the mapped "
-           "heads) is paired with the nearest head of the other set; the bar is the root of the mean squared distance of the pairs and the white diamond the median distance. Lower is better. The dashed line marks the "
-           "real landscape's bar.")
-    what = "; ".join(f"{SHORT[k].replace(chr(10), ' ')}: {rows[k]['n_heads']:,} heads, hit rate {rows[k]['rates']['50']['hit_rate']:.2f} ({rows[k]['rates']['25']['hit_rate']:.2f} at 25 m, "
-                     f"{rows[k]['rates']['100']['hit_rate']:.2f} at 100 m), accuracy {rows[k]['rates']['50']['accuracy']:.2f} ({rows[k]['rates']['25']['accuracy']:.2f}, {rows[k]['rates']['100']['accuracy']:.2f}), "
-                     f"root of H {rows[k]['rms_m']:.0f} m, median pair distance {rows[k]['median_m']:.0f} m" for k in MAIN) + ". 67 heads were mapped."
-    fig.text(0.01, -0.02, f"How to read: {how}\nWhat it shows: {what}", ha="left", va="top", fontsize=9, wrap=True, transform=fig.transFigure)
+    # caption: "What it shows" only, two sentences, and the note on D (scorecard directive a34c-9, 8 Dec)
+    def r50(k: str) -> dict:
+        return rows[k]["rates"]["50"]
+
+    sp = ("SCF", "NL1", "NLS")
+    what = (f"Within 50 m, the split models find {min(r50(k)['hit_rate'] for k in sp):.2f} to {max(r50(k)['hit_rate'] for k in sp):.2f} of the 67 mapped heads with {min(r50(k)['accuracy'] for k in sp):.2f} to "
+            f"{max(r50(k)['accuracy'] for k in sp):.2f} of their own heads near one, close to the real landscape under the same rule ({r50('OBS')['hit_rate']:.2f} and {r50('OBS')['accuracy']:.2f}). "
+            f"No AD rule does both: the share-of-uplift rule finds every mapped head only by making {rows['AD1']['n_heads']:,} heads ({r50('AD1')['accuracy']:.2f} of them near one), and the other two find "
+            f"{r50('ADAS')['hit_rate']:.2f} and {r50('ADR')['hit_rate']:.2f} with {r50('ADAS')['accuracy']:.2f} and {r50('ADR')['accuracy']:.2f} of their heads near one.")
+    note = "Head runs use Heimsath's D unscaled (D/U 38 m); runs at D/U 71 m to follow."
+    fig.text(0.01, -0.02, f"What it shows: {what}\n{note}", ha="left", va="top", fontsize=9, wrap=True, transform=fig.transFigure)
     os.makedirs(FIG_DIR, exist_ok=True)
     fig.savefig(os.path.join(FIG_DIR, "fig1_hit_rate_accuracy.png"), dpi=160, bbox_inches="tight", facecolor="white")
-    dump({"how": how, "what": what}, out_path("hitrate", "caption.json"))
+    dump({"what": what, "note": note}, out_path("hitrate", "caption.json"))
 
 
 if __name__ == "__main__":
