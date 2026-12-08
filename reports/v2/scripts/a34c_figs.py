@@ -3,10 +3,13 @@
 (a34c_measure.py). No solve. Titles are questions; captions "How to read" / "What it shows".
 
 Figure 1, the scorecard: one row per model, three ratios per row on one logarithmic axis (K / K0, crest sharpness / the lidar's,
-hillslope gradient / the lidar's), each in its own lane of the row with a shaded bar for the field's own range:
-  - K: the 95 % interval of the channel-profile steepness k_s (Addendum 23, basin bootstrap), as K0 = U / k_s; U's own uncertainty
-    is not in it.
-  - crest and gradient: the lidar's 10th to 90th percentile divided by its median (a34c_measure.py).
+hillslope gradient / the lidar's), each in its own lane of the row with a shaded bar for how well the field value is known (68 %):
+  - K: the 68 % interval of the channel-profile steepness k_s (Addendum 23, basin bootstrap), as K0 = U / k_s;
+  - crest: the segment-bootstrap interval of the lidar's median crest curvature over that median;
+  - gradient: the block-bootstrap interval of the lidar's median hillslope gradient over that median (a34c_boot.py, 150 m blocks).
+Each crest and gradient marker carries the model's own 68 % interval by the same method. A ratio is a match when the model's
+interval overlaps the field bar (K has no stored interval: when the value is inside the bar). The lidar's 10th to 90th percentile
+spreads stay in the table as context and are not drawn.
 Markers are hollow where the parameter behind the ratio was held and not fitted: K for the K marker, D for the crest and gradient
 markers. A value off the axis is an arrow at the edge with the value beside it.
 Figure 2: crest sharpness / the lidar's against D / U for the nonlinear ladder.
@@ -34,7 +37,6 @@ FIG_DIR = os.path.join(REPO, "reports", "v2", "figures", "a34c")
 plt.rcParams.update({"font.size": 9.5, "axes.titlesize": 10.5, "axes.labelsize": 9.5, "legend.fontsize": 9, "figure.titlesize": 12.5})
 K_C, CREST_C, GRAD_C = "#2166ac", "#b2182b", "#d95f02"
 XLIM = (0.2, 10.0)
-K_FALLBACK = (0.8, 1.25)
 CAPTIONS: dict[str, dict[str, str]] = {}
 
 
@@ -57,17 +59,16 @@ def main() -> None:
     sp = X["lidar_spread"]
     missing: list[str] = []
 
-    # ---- the K band: the channel-profile uncertainty if stored
+    # ---- the field bars: the 68 % uncertainty of the field value, as a ratio to it
+    B = load_json(os.path.join(run_dir(), "boot.json"))
+    bs = B["per_surface"]
+    lid = per["lidar"]
     meas = load_json(os.path.join(a23_run_dir(), "domain", "domain.json"))["measured"]["ks_1000"]
-    if "ks_ci95" in meas:
-        ks = meas["ks"]
-        k_band = (ks / meas["ks_ci95"][1], ks / meas["ks_ci95"][0])
-        k_band68 = (ks / meas["ks_ci68"][1], ks / meas["ks_ci68"][0])
-        k_src = "the 95 % interval of the channel-profile steepness k_s (basin bootstrap, Addendum 23)"
-    else:
-        k_band, k_band68, k_src = K_FALLBACK, None, "0.8 to 1.25 (no stored uncertainty)"
-    bands = {"K": k_band, "crest": (sp["crest_cells"]["p10_over_median"], sp["crest_cells"]["p90_over_median"]),
-             "gradient": (sp["gradient_cells"]["p10_over_median"], sp["gradient_cells"]["p90_over_median"])}
+    ks = meas["ks"]
+    k_band68 = (ks / meas["ks_ci68"][1], ks / meas["ks_ci68"][0])
+    bands = {"K": k_band68, "crest": (lid["crest_ci68"][0] / lid["crest_curvature"], lid["crest_ci68"][1] / lid["crest_curvature"]),
+             "gradient": (bs["lidar"]["ci68"][0] / lid["gradient"], bs["lidar"]["ci68"][1] / lid["gradient"])}
+    spreads = {"crest": (sp["crest_cells"]["p10_over_median"], sp["crest_cells"]["p90_over_median"]), "gradient": (sp["gradient_cells"]["p10_over_median"], sp["gradient_cells"]["p90_over_median"])}
 
     # ---- the rows
     spec = [("AD_1m", "AD model, fitted at 1 m", True), ("AD_8m", "AD model, fitted at 8 m", True), ("AD_field", "AD model, Heimsath's D", False),
@@ -80,9 +81,16 @@ def main() -> None:
         if q is None:
             missing.append(name.replace("\n", " "))
             continue
-        rows.append({"key": key, "name": name, "q": q, "D_fitted": d_fitted})
-    for r in rows:
-        r["full"] = r["name"].replace("\n", " ") + (f", D {r['q']['D']:g}" if r["key"].startswith("NL_") else "")
+        r = {"key": key, "name": name, "q": q, "D_fitted": d_fitted, "full": name.replace("\n", " ") + (f", D {q['D']:g}" if key.startswith("NL_") else "")}
+        # each ratio: value, its own 68 % interval as a ratio to the field value (None where there is none), and the verdict
+        ci_c = [v / lid["crest_curvature"] for v in q["crest_ci68"]] if q.get("crest_ci68") else None
+        ci_g = [v / lid["gradient"] for v in bs[key]["ci68"]] if key in bs else None
+        r["ratio"] = {"K": (q["K_over_K0"], None), "crest": (q["crest_ratio"], ci_c), "gradient": (q["gradient_ratio"], ci_g)}
+        r["match"] = {}
+        for ln, (v, ci) in r["ratio"].items():
+            lo, hi = ci if ci else (v, v)
+            r["match"][ln] = bool(lo <= bands[ln][1] and hi >= bands[ln][0])
+        rows.append(r)
     n = len(rows)
 
     fig, ax = plt.subplots(figsize=(11.5, 0.78 * n + 1.6))
@@ -93,14 +101,11 @@ def main() -> None:
         if i % 2 == 0:
             ax.axhspan(y0 - 0.5, y0 + 0.5, color="0.965", zorder=0)
         q = r["q"]
-        for lane, field, col, mk, dy in lanes:
+        for lane, _field, col, mk, dy in lanes:
             y = y0 + dy
             lo, hi = bands[lane]
-            ax.add_patch(Rectangle((max(lo, XLIM[0]), y - 0.1), min(hi, XLIM[1]) - max(lo, XLIM[0]), 0.2, facecolor=col, alpha=0.22, edgecolor="none", zorder=1))
-            v = q.get(field)
-            if v is None:
-                notes.append(f"{r['name']}: no {lane} ratio")
-                continue
+            ax.add_patch(Rectangle((lo, y - 0.11), hi - lo, 0.22, facecolor=col, alpha=0.3, edgecolor="none", zorder=1))
+            v, ci = r["ratio"][lane]
             fitted = q.get("K_fitted", False) if lane == "K" else r["D_fitted"]
             if v > XLIM[1] or v < XLIM[0]:
                 high = v > XLIM[1]
@@ -108,8 +113,13 @@ def main() -> None:
                 ax.annotate("", xy=(xe, y), xytext=(xe / 1.22 if high else xe * 1.22, y), arrowprops={"arrowstyle": "-|>", "color": col, "lw": 1.8}, zorder=5)
                 ax.text(xe / 1.26 if high else xe * 1.26, y, num(v), ha="right" if high else "left", va="center", fontsize=8.5, color="0.15", zorder=5)
             else:
+                if ci:
+                    ax.plot([max(ci[0], XLIM[0]), min(ci[1], XLIM[1])], [y, y], color=col, lw=2.2, solid_capstyle="butt", zorder=3)
+                    for e in ci:
+                        if XLIM[0] < e < XLIM[1] and ci[1] / ci[0] > 1.10:      # caps only where the line is longer than the marker
+                            ax.plot([e, e], [y - 0.07, y + 0.07], color=col, lw=1.4, zorder=3)
                 ax.plot(v, y, marker=mk, color=col, mfc=col if fitted else "w", mec=col, mew=1.6, ms=8.5, ls="none", zorder=4)
-    ax.axvline(1.0, color="k", lw=1.2, zorder=2)
+    ax.axvline(1.0, color="k", lw=1.0, zorder=2)
     ax.set_xscale("log")
     ax.set_xlim(*XLIM)
     xt = [0.2, 0.5, 1, 2, 5, 10]
@@ -128,27 +138,37 @@ def main() -> None:
            Line2D([], [], marker="o", color=CREST_C, ms=8, ls="none", label="crest sharpness ÷ the lidar's"),
            Line2D([], [], marker="^", color=GRAD_C, ms=8, ls="none", label="hillslope gradient ÷ the lidar's"),
            Line2D([], [], marker="o", color="0.3", mfc="w", mew=1.6, ms=8, ls="none", label="hollow: the parameter was held, not fitted"),
-           Patch(facecolor="0.5", alpha=0.3, label="shaded bar: the field's own range for that ratio"),
+           Line2D([], [], marker="|", color="0.3", ms=8, lw=2.2, label="line through a marker: the model's 68 % interval"),
+           Patch(facecolor="0.5", alpha=0.35, label="shaded bar: the 68 % uncertainty of the field value"),
            Line2D([], [], marker=">", color="0.3", ms=7, lw=1.6, label="arrow: off the axis, value beside it")]
     fig.legend(handles=leg, loc="lower center", ncol=3, bbox_to_anchor=(0.5, 0.0), frameon=False)
     fig.suptitle("Which model gets K, crest shape and slope right at once?", y=0.995)
-    fig.tight_layout(rect=(0, 0.1, 1, 0.98))
+    fig.tight_layout(rect=(0, 0.12, 1, 0.98))
 
-    wide = [f"{nm} ({lo:.2f} to {hi:.2f})" for nm, (lo, hi) in (("crest sharpness", bands["crest"]), ("hillslope gradient", bands["gradient"]), ("K", bands["K"])) if lo < 0.5 or hi > 2]
-    vals = "; ".join(f"{r['full']} (D {r['q']['D']:.2g}, D/U {r['q']['D'] / U_CHANNEL:.0f} m): K {num(r['q']['K_over_K0'])}{'' if r['q'].get('K_fitted') else ' (held)'}, "
-                     f"crest {num(r['q']['crest_ratio'])}, gradient {num(r['q']['gradient_ratio'])}" for r in rows)
-    inside = [r["full"] for r in rows if all(bands[ln][0] <= r["q"][f] <= bands[ln][1] for ln, f, *_ in lanes)]
+    def iv(ci: list[float] | None) -> str:
+        return f" ({num(ci[0])} to {num(ci[1])})" if ci else ""
+
+    def verdict(r: dict) -> str:
+        return "yes" if all(r["match"].values()) else "no: " + ", ".join(ln for ln, ok in r["match"].items() if not ok)
+
+    vals = "; ".join(f"{r['full']}: K {num(r['ratio']['K'][0])}{'' if r['q'].get('K_fitted') else ' (held)'}, crest {num(r['ratio']['crest'][0])}{iv(r['ratio']['crest'][1])}, "
+                     f"gradient {num(r['ratio']['gradient'][0])}{iv(r['ratio']['gradient'][1])}" for r in rows)
+    inside = [r["full"] for r in rows if all(r["match"].values())]
     adf = per.get("AD_field")
     how = ("One row per model, labelled with its D and the D/U that implies at 65 m/Myr. Each row has three markers on one logarithmic axis, each the model's value divided by the field's, so 1 (the black "
            "line) is a match and a marker to the right is too high. Blue square: the channel coefficient K over K₀, the value read from the lidar's channel profiles. Red circle: crest sharpness, the "
-           "curvature of the model's own ridge crests over the lidar's. Orange triangle: the median hillslope gradient on the model's own hillslopes over the lidar's. A filled marker means the parameter "
-           "behind it was fitted (K for the square; D for the circle and the triangle); a hollow marker means it was held at the stated value. The shaded bar behind each marker is the field's own range for "
-           f"that ratio: for K, {k_src}; for crest sharpness and gradient, the lidar's 10th to 90th percentile divided by its median, over crest cells and over hillslope cells. A marker inside its bar "
-           "is within the real landscape's own variation by that measure. An arrow at the edge is a value off the axis, with the value beside it.")
-    what = (f"The field's own ranges: K {bands['K'][0]:.2f} to {bands['K'][1]:.2f}; crest sharpness {bands['crest'][0]:.2f} to {bands['crest'][1]:.2f}; hillslope gradient "
-            f"{bands['gradient'][0]:.2f} to {bands['gradient'][1]:.2f}. " + (("Wider than 0.5 to 2, and drawn as measured: " + "; ".join(wide) + ". ") if wide else "None is wider than 0.5 to 2. ")
-            + "By row: " + vals + ". " + ("All three markers inside their bars: " + ", ".join(inside) + ". " if inside else "No row has all three markers inside their bars. ")
-            + (f"The AD model with Heimsath's D has only {adf['n_crest']} crest cells, so its crest value is not a measurement of a crest. " if adf and adf["n_crest"] < 50 else "")
+           "median curvature of the model's own ridge crests over the lidar's. Orange triangle: the median hillslope gradient on the model's own hillslopes over the lidar's. A filled marker means the "
+           "parameter behind it was fitted (K for the square; D for the circle and the triangle); a hollow marker means it was held at the stated value. The shaded bar behind each marker is how well the "
+           "field value itself is known, at 68 %: for K, the bootstrap over the channel basins of the profile steepness; for crest sharpness, the bootstrap over ridge segments of the lidar's median; for "
+           f"gradient, a bootstrap over {B['block_m']} m square blocks of hillslope of the lidar's median. The line through a crest or gradient marker is the model's own 68 % interval by the same method; most "
+           "are shorter than the marker is wide. K markers have no line because no interval was stored with the fits. A ratio counts as a match when the model's interval overlaps the shaded bar (for K, "
+           "when the marker is inside it). An arrow at the edge is a value off the axis, with the value beside it.")
+    what = (f"The shaded bars: K {bands['K'][0]:.2f} to {bands['K'][1]:.2f}; crest sharpness {bands['crest'][0]:.2f} to {bands['crest'][1]:.2f}; hillslope gradient "
+            f"{bands['gradient'][0]:.2f} to {bands['gradient'][1]:.2f}. By row, with the model's 68 % interval in brackets: " + vals + ". "
+            + ("All three ratios match: " + ", ".join(inside) + ". " if inside else "No row matches on all three ratios. ")
+            + "Matches by row: " + "; ".join(f"{r['full']}: " + (", ".join(ln for ln, ok in r["match"].items() if ok) or "none") for r in rows) + ". "
+            + "A K marker on 1 that is hollow matches by construction, because K was set to K₀. "
+            + (f"The AD model with Heimsath's D has only {adf['n_crest']} crest cells, so its crest value is not a measurement of a crest and has no interval. " if adf and adf["n_crest"] < 50 else "")
             + ("Left out because not stored: " + "; ".join(missing) + ". " if missing else "") + ("Missing ratios: " + "; ".join(notes) + "." if notes else "Every row has all three ratios."))
     save(fig, "fig1_scorecard.png", how, what, y=0.0)
 
@@ -191,19 +211,20 @@ def main() -> None:
          "which rate is right is not settled. By run (D/U in m: ratio): " + ", ".join(f"{a:.0f}: {b:.2f}" for a, b in zip(du, rr, strict=True)) + ".", y=-0.01)
 
     # ---- the table behind figure 1
-    t = ["| model | D (m²/yr) | D/U at 65 m/Myr (m) | K ÷ K₀ | crest sharpness ÷ the lidar's | hillslope gradient ÷ the lidar's | inside all three ranges |", "|---|---|---|---|---|---|---|"]
+    t = ["| model | D (m²/yr) | D/U at 65 m/Myr (m) | K ÷ K₀ | crest sharpness ÷ the lidar's (68 %) | hillslope gradient ÷ the lidar's (68 %) | matches on | all three match |", "|---|---|---|---|---|---|---|---|"]
     for r in rows:
         q = r["q"]
-        ok = all(bands[ln][0] <= q[f] <= bands[ln][1] for ln, f, *_ in lanes)
         t.append(f"| {r['full']} | {q['D']:.4g}{'' if r['D_fitted'] else ' (held)'} | {q['D'] / U_CHANNEL:.0f} | {num(q['K_over_K0'])}{' (fitted)' if q.get('K_fitted') else ' (held)'} | "
-                 f"{num(q['crest_ratio'])} | {num(q['gradient_ratio'])} | {'yes' if ok else 'no'} |")
-    t.append(f"| The field's own range | | | {bands['K'][0]:.2f} to {bands['K'][1]:.2f} | {bands['crest'][0]:.2f} to {bands['crest'][1]:.2f} | {bands['gradient'][0]:.2f} to {bands['gradient'][1]:.2f} | |")
+                 f"{num(r['ratio']['crest'][0])}{iv(r['ratio']['crest'][1]) or ' (no interval)'} | {num(r['ratio']['gradient'][0])}{iv(r['ratio']['gradient'][1])} | "
+                 f"{', '.join(ln for ln, ok in r['match'].items() if ok) or 'none'} | {'yes' if all(r['match'].values()) else 'no'} |")
+    t.append(f"| The field value's 68 % uncertainty (the shaded bars) | | | {bands['K'][0]:.2f} to {bands['K'][1]:.2f} | {bands['crest'][0]:.2f} to {bands['crest'][1]:.2f} | {bands['gradient'][0]:.2f} to {bands['gradient'][1]:.2f} | | |")
+    t.append(f"| For context, not on the figure: the lidar's 10th to 90th percentile ÷ its median | | | | {spreads['crest'][0]:.2f} to {spreads['crest'][1]:.2f} | {spreads['gradient'][0]:.2f} to {spreads['gradient'][1]:.2f} | | |")
     os.makedirs(os.path.join(run_dir(), "post"), exist_ok=True)
     open(os.path.join(run_dir(), "post", "table.md"), "w").write("\n".join(t) + "\n")
     dump(CAPTIONS, os.path.join(run_dir(), "post", "captions.json"))
-    dump({"bands": bands, "k_band68": k_band68, "missing": missing, "notes": notes}, os.path.join(run_dir(), "post", "bands.json"))
+    dump({"bands": bands, "spreads": spreads, "missing": missing, "notes": notes, "matches": {r["full"]: r["match"] for r in rows}, "boot": {k: B[k] for k in B if k != "per_surface"}}, os.path.join(run_dir(), "post", "bands.json"))
     print("\n".join(t))
-    print("bands", bands, "K 68 %", k_band68, "missing", missing, "notes", notes)
+    print("bands", bands, "missing", missing, "notes", notes)
 
 
 if __name__ == "__main__":
