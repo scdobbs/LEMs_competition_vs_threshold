@@ -48,7 +48,7 @@ Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median
 9. **The field values are known to about 3 to 5 %** by these intervals: K 0.97 to 1.03, crest sharpness 0.96 to 1.05, gradient 0.97 to 1.03. Those are uncertainties of a median; the landscape's own cell-to-cell spread is far wider (crest 0.21 to 2.00, gradient 0.51 to 1.67).
 10. **D/U (Figure 2, unchanged).** The nonlinear model's crests match the lidar's at D/U = 69 m, against Heimsath's 71 m.
 11. **Channel heads at K₀ and D/U 71 m, each model on its own network (section 3.3, 9 December).** The linear split model finds 0.42 of the 67 mapped heads within 50 m, but only 0.13 of its 434 heads are near one. The nonlinear split model finds 0.24, with 0.33 of its 48 heads near one. The real landscape under the same rule: 0.48 and 0.35. Neither loop settled; the nonlinear loop converged on passes 0 to 5 and stopped at pass 6. On its own network the linear model's gradient falls from 2.01 to 1.51 × the lidar's; the nonlinear model's curvature and gradient stay at 0.94 and 0.96.
-12. **One set of surfaces for both tests (section 3.4, 9 December).** At K₀ and D/U 71 m, with each split model on its own network, the nonlinear split model has 0.94 × the lidar's hilltop curvature and 0.96 × its gradient, and a head F score at 50 m of 0.28. The linear split model has 1.02 ×, 1.51 × and F 0.20. The AD model has too few crests to measure, 9.08 × the gradient and F 0.11. The real landscape under the same head rule scores F 0.40. Neither split loop had settled.
+12. **One set of surfaces for both tests (section 3.4, 9 December; heads scored like for like after paste a34c-12).** At K₀ and D/U 71 m, with each split model on its own network, the nonlinear split model has 0.94 × the lidar's hilltop curvature and 0.96 × its gradient, and a head F score at 50 m of 0.23. The linear split model has 1.02 ×, 1.51 × and F 0.21. The AD model has too few crests to measure, 9.08 × the gradient and F 0.11. The real landscape under the same head rule scores F 0.40. Neither split loop had settled.
 
 ## 2. The bars and the rule
 
@@ -292,16 +292,18 @@ Both tests are run here on the same three model surfaces, all at K₀ and D/U 71
 
 ![Figure 7. Which model puts its channel heads where the mapped heads are?](figures/a34c/fig7_heads_one_surface.png)
 
-**Figure 7.** *What it shows:* Under the area × slope² rule at K₀ and D/U 71 m, F at 50 m is 0.40 for the real landscape, 0.28 for the nonlinear split model, 0.20 for the linear split model and 0.11 for the AD model. The split models are on their own networks, which had not settled.
+**Figure 7.** *What it shows:* With every surface scored the same way (the area × slope² rule applied to the surface itself, K₀ and D/U 71 m), F at 50 m is 0.40 for the real landscape, 0.23 for the nonlinear split model, 0.21 for the linear split model and 0.11 for the AD model. The split models' networks had not settled.
 
-**Table 8. One row per surface.** Curvature and gradient are divided by the lidar's, with 68 % intervals by the scorecard's bootstraps. Heads are by the area × slope² rule at 876 m², counted inside the study area. Hit rate is the share of the 67 mapped heads with one of the surface's heads within the distance; accuracy is the share of the surface's heads within that distance of a mapped head; F = 2 × hit × accuracy ÷ (hit + accuracy).
+**Changed by paste a34c-12 (9 December).** Figure 7 and the main rows of Table 8 now score every surface the same way: the heads are those the area × slope² rule at 876 m² finds on the surface itself. Before, the split models' heads were those of the network the scored pass was solved on (F 0.28 nonlinear, 0.20 linear); those are now the check rows, and the first Figure 7 is kept as `figures/a34c/fig7_heads_one_surface_solved_network.png`. For the nonlinear model the rule's heads are still cut by its minimum-area rule (983 m²), as its own network is; that is the one step the other three surfaces do not have.
+
+**Table 8. One row per surface.** Curvature and gradient are divided by the lidar's, with 68 % intervals by the scorecard's bootstraps. Heads are those the area × slope² rule at 876 m² finds on the surface itself, counted inside the study area. Hit rate is the share of the 67 mapped heads with one of the surface's heads within the distance; accuracy is the share of the surface's heads within that distance of a mapped head; F = 2 × hit × accuracy ÷ (hit + accuracy).
 
 | surface | hilltop curvature ÷ lidar (68 %) | hillslope gradient ÷ lidar (68 %) | heads made | hit rate at 50 m (of 67) | accuracy at 50 m | F at 50 m |
 |---|---|---|---|---|---|---|
 | Real landscape (lidar) | 1.00 (0.96 to 1.05) | 1.00 (0.97 to 1.03) | 98 | 0.48 (32) | 0.35 (34) | 0.40 |
 | AD model | too few crests to measure (16 cells) | 9.08 (8.59 to 9.61) | 320 | 0.18 (12) | 0.08 (25) | 0.11 |
-| Linear split model, own network, pass 20 (loop not settled) | 1.02 (1.02 to 1.02) | 1.51 (1.49 to 1.54) | 434 | 0.42 (28) | 0.13 (56) | 0.20 |
-| Nonlinear split model, own network, pass 5 (loop not settled) | 0.94 (0.88 to 0.97) | 0.96 (0.95 to 0.97) | 48 | 0.24 (16) | 0.33 (16) | 0.28 |
+| Linear split model, own network, pass 20 (loop not settled) | 1.02 (1.02 to 1.02) | 1.51 (1.49 to 1.54) | 436 | 0.45 (30) | 0.14 (59) | 0.21 |
+| Nonlinear split model, own network, pass 5 (loop not settled) | 0.94 (0.88 to 0.97) | 0.96 (0.95 to 0.97) | 45 | 0.19 (13) | 0.29 (13) | 0.23 |
 
 The same rows, table-only columns. Each 25 m and 100 m cell is hit rate, accuracy, F.
 
@@ -309,24 +311,24 @@ The same rows, table-only columns. Each 25 m and 100 m cell is hit rate, accurac
 |---|---|---|---|---|---|
 | Real landscape (lidar) | 1.00 | 0.21, 0.15, 0.18 | 0.64, 0.54, 0.59 | 128 | 81 |
 | AD model | 9.14 | 0.09, 0.02, 0.04 | 0.31, 0.29, 0.30 | 245 | 152 |
-| Linear split model, own network | 1.51 | 0.19, 0.04, 0.07 | 0.70, 0.41, 0.52 | 211 | 118 |
-| Nonlinear split model, own network | 0.96 | 0.12, 0.17, 0.14 | 0.42, 0.67, 0.51 | 228 | 119 |
-| Check: linear split, heads the rule finds on the pass 20 surface itself (436 heads; 0.45, 0.14, F 0.21 at 50 m) | | 0.21, 0.05, 0.08 | 0.72, 0.42, 0.53 | 214 | 117 |
-| Check: nonlinear split, heads the rule finds on the pass 5 surface itself (45 heads; 0.19, 0.29, F 0.23 at 50 m) | | 0.10, 0.16, 0.12 | 0.42, 0.64, 0.51 | 232 | 119 |
+| Linear split model, own network | 1.51 | 0.21, 0.05, 0.08 | 0.72, 0.42, 0.53 | 214 | 117 |
+| Nonlinear split model, own network | 0.96 | 0.10, 0.16, 0.12 | 0.42, 0.64, 0.51 | 232 | 119 |
+| Check: linear split, heads of the network pass 20 was solved on (434 heads; 0.42, 0.13, F 0.20 at 50 m) | | 0.19, 0.04, 0.07 | 0.70, 0.41, 0.52 | 211 | 118 |
+| Check: nonlinear split, heads of the network pass 5 was solved on (48 heads; 0.24, 0.33, F 0.28 at 50 m) | | 0.12, 0.17, 0.14 | 0.42, 0.67, 0.51 | 228 | 119 |
 
 **Observations.**
 
 1. Against the field bars (curvature 0.96 to 1.05, gradient 0.97 to 1.03): the nonlinear split model's curvature interval overlaps the bar; its gradient interval ends at 0.969 and the bar starts at 0.974, a miss of 0.005. The linear split model's curvature is inside the bar and its gradient is not. The AD model has no curvature value and its gradient is not close.
-2. F at 50 m orders the surfaces: real landscape 0.40, nonlinear split 0.28, linear split 0.20, AD 0.11. At 100 m the two split models are level (0.51 and 0.52) and the real landscape is at 0.59. At 25 m the order is the same as at 50 m (0.18, 0.14, 0.07, 0.04).
+2. F at 50 m: real landscape 0.40, nonlinear split 0.23, linear split 0.21, AD 0.11. The two split models are 0.02 apart at 50 m and at 100 m (0.51 and 0.53); the real landscape is at 0.59 at 100 m. At 25 m: 0.18, 0.12, 0.08, 0.04.
 3. The AD model at the field values makes 320 heads. Its all-heads misfit, computed here for the first time, is 245 m with a median pair distance of 152 m, the largest of the four (real landscape 128 m and 81 m).
-4. The two split models reach their F differently. The linear model finds more mapped heads (0.42) with few of its 434 heads near one (0.13). The nonlinear model finds fewer (0.24) with a third of its 48 heads near one (0.33).
+4. The two split models reach their F differently. The linear model finds more mapped heads (0.45) with few of its 436 heads near one (0.14). The nonlinear model finds fewer (0.19) with 0.29 of its 45 heads near one.
 5. Leaving a surface's own channel cells out of the hillslope cells does not move the gradient: 1.513 to 1.509 for the linear model (30,001 of 1,893,004 cells left out), 0.9614 to 0.9615 for the nonlinear model (2,927 left out), 9.08 to 9.14 for AD (41,678 left out). The caveat raised in section 3.3 does not change any number at two decimals.
-6. Scoring the heads the rule finds on the scored surface itself, in place of the heads of the network the pass was solved on, moves F by 0.01 for the linear model (0.20 to 0.21) and by 0.05 for the nonlinear model (0.28 to 0.23). The order of the four does not change.
+6. Scoring the heads of the network the pass was solved on, in place of the heads the rule finds on the scored surface (the check rows), moves F by 0.01 for the linear model (0.21 to 0.20) and by 0.05 for the nonlinear model (0.23 to 0.28). The order of the four does not change, but the gap between the two split models goes from 0.02 to 0.08.
 
 **Interpretation.**
 
-- On one set of surfaces the nonlinear split model is the nearest to the real landscape on all three measures, and it does not match on all three: its gradient misses the bar narrowly, and its F is about 0.7 of the real landscape's.
-- No model reaches the real landscape's F, and the real landscape's own F is only 0.40 under this rule. The head test has a low ceiling, so differences of 0.05 in F (observation 6) are about the size of the choice of which network's heads to score.
+- On one set of surfaces the nonlinear split model is the nearest to the real landscape on all three measures, and it does not match on all three: its gradient misses the bar narrowly, and its F is about 0.6 of the real landscape's. On heads alone it is not separated from the linear split model (0.23 against 0.21).
+- No model reaches the real landscape's F, and the real landscape's own F is only 0.40 under this rule. The head test has a low ceiling, and the choice of which network's heads to score moves the nonlinear model's F by 0.05 (observation 6), more than the 0.02 that separates the two split models.
 - Both split rows are from loops that had not settled. The linear network was still changing by 10 to 12 % of cells a pass, and the nonlinear by 5 %; the numbers describe those passes, not a steady state.
 
 ### 3.1 Earlier versions of Figure 1, kept for the record
@@ -394,7 +396,7 @@ Notes on the rows.
 
 - Section 3.3: neither own-network loop settled. The linear row is pass 20 of a loop still changing 10 % of cells a pass; the nonlinear row is pass 5, after which no solve was accepted. The nonlinear loop's history depends on the start (the stored surface at D 0.0050) and on the retry ladder, which is my choice.
 - Section 3.3: the earlier linear split point on Figures 4 and 5 is the Addendum 28 run at the fitted K (0.89 × K₀) and D = 0.0198 m²/yr, which is D/U 304 m, not 38 m. Only the two nonlinear points are at D/U 38 m. The line under Figure 4's caption said otherwise; it was corrected on 9 December (paste a34c-11).
-- Section 3.4: both split rows are unsettled passes, as in section 3.3. The head F scores rest on 48 heads for the nonlinear model, so one head moves its accuracy by 0.02. The split models' heads are those of the network the scored pass was solved on; AD's and the lidar's are the rule's on the surface itself, so the head sets are not built identically (the check rows of Table 8 give the like-for-like version).
+- Section 3.4: both split rows are unsettled passes, as in section 3.3. The head F scores rest on 45 heads for the nonlinear model, so one head moves its accuracy by 0.02. After paste a34c-12 every surface's heads are the rule's on the surface itself; the nonlinear model's are also cut by its minimum-area rule.
 
 ## 7. Figures checked
 
@@ -402,7 +404,7 @@ I rendered and looked at the three figures of this revision. Figures 1 and 3: 3D
 
 Figure 5 (`fig4_heads_DU71.png`) was rendered twice and looked at. First render: the two new labels' leader lines crossed the other points and the legend covered the lowest bar's marker; labels and legend were moved. Second render: every point, line and label is readable; the legend touches the end of the real landscape's bar without hiding its value.
 
-Section 3.4: I rendered Figures 6 and 7 once each and looked at both. Figure 6: four rows, 3D views, both dot panels, values beside the dots, the two split rows marked "loop not settled", nothing overlapping. Figure 7: four points, each with its name and F, no overlaps. I also looked at the redrawn Figure 4: points and bars as before, with the corrected third caption line.
+Section 3.4: I rendered Figures 6 and 7 once each and looked at both. Figure 6: four rows, 3D views, both dot panels, values beside the dots, the two split rows marked "loop not settled", nothing overlapping. Figure 7: four points, each with its name and F, no overlaps. After paste a34c-12 I redrew Figure 7 and looked at it again: four points on axes 0 to 0.6, each labelled with name, F and number of heads, no overlaps. I also looked at the redrawn Figure 4: points and bars as before, with the corrected third caption line.
 
 ## 8. Choices made
 
@@ -431,11 +433,11 @@ Paste a34c-10 (section 3.3):
 
 Paste a34c-11 (section 3.4):
 
-- Split-model heads are those of the network the scored pass was solved on, as in section 3.3, so Figure 7's numbers are the same as Figure 5's. The heads the rule finds on the scored surface itself are check rows in Table 8.
+- First version: split-model heads were those of the network the scored pass was solved on, as in section 3.3. Paste a34c-12 replaced that with the rule applied to each surface itself, so Figure 7's split points now differ from Figure 5's; the solved-network heads are the check rows of Table 8.
 - "Own channel cells excluded": the cells of the surface's own network and the four cells next to each are taken out of the scorecard's hillslope cells. For the split models the network is the one the scored pass was solved on; for AD, which has no network of its own, it is the one the head rule traces on its surface.
 - AD's curvature keeps the 50-crest-cell floor, so Figure 6 says "too few ridge crests to measure".
 - Figure 4's file was redrawn to carry the corrected line; nothing else on it changed. Figures 1, 3 and 5 were not written.
-- Figure 7's axes run 0 to 1, as on Figures 4 and 5, although every point is below 0.5.
+- Figure 7's axes run 0 to 0.6 (paste a34c-12; 0 to 1 in the kept first version).
 
 ## 9. Files and jobs
 
@@ -447,3 +449,5 @@ Paste a34c-11 (section 3.4):
 Paste a34c-10: scripts `a34d_loops.py` (linear loop, pilot), `a34d_nl_loop.py` (nonlinear loop with the tolerance), `a34d_score.py` (heads, Table 5, Figure 5). Output in `<run directory>/du71/`. Jobs (serc, 1 CPU for the loops, 2 for scoring): 55203126 pilot (3 h 40 min, ended by its time limit during the pass 1 retry; estimate 1.8 h, the retry solves were slower than Addendum 32's; the loop resumed from its stored solves and lost about 45 min), 55209572 linear loop (7 min), 55218772 nonlinear loop (9 h 2 min of a 44 h limit), 55260611 scoring (failed in 12 s on an unset shell variable in the job file, fixed), 55260681 scoring (2 min), 55260782 figure only (15 s). 12.9 core-hours in all, 11.8 of them nonlinear solves, against the 60 allowed.
 
 Paste a34c-11: script `a34e_one_surface.py` (Table 8, Figures 6 and 7); `a33b_hitrate.py` changed in its caption line only. Output in `<run directory>/du71/one_surface/`. Job 55276018 on serc, 2 CPUs, 1 min 3 s (estimate 5 min, limit 20 min), completed. The stored bootstrap intervals of the lidar and the AD surface were reproduced before the two new ones were computed.
+
+Paste a34c-12: Figure 7 and the table file redrawn from the stored `one_surface/table.json` with `a34e_one_surface.py --fig-b-only` (a few seconds, no job; no surface was read). Figure 6 was not written.

@@ -19,7 +19,9 @@ Measures, the same on every surface:
      hit rate, accuracy and F = 2 x hit x accuracy / (hit + accuracy) at 50 m (25 and 100 m in the table), the all-heads misfit and
      the median pair distance. The split models' heads are those of the network the scored pass was solved on, as in a34c-10 and
      Addendum 33 (linear: the rule's seeds on the surface of the pass before; nonlinear: the network's upper ends after the
-     minimum-area rule). The heads the rule finds on the scored surface itself are given as check rows. AD's heads are the rule's on
+     minimum-area rule). The heads the rule finds on the scored surface itself are given as check rows. Paste a34c-12 swapped
+     the two: the table's main rows and Figure 7 now use the rule applied to each surface itself, like for like with the lidar and
+     AD, and the solved-network heads are the check rows (the first Figure 7 is kept as fig7_heads_one_surface_solved_network.png). AD's heads are the rule's on
      its surface (a34c_heads row ADF_AS, stored distances); its all-heads misfit is computed here for the first time.
 
 Writes <A34C run>/du71/one_surface/{table.json, table.md, captions.json, window.npz} and
@@ -58,7 +60,10 @@ Z_CAP = 0.6
 ORDER = ("LID", "AD", "LS71", "NL71")
 NAMES = {"LID": "Real landscape (lidar)", "AD": "AD model, K₀ and D/U 71 m (Addendum 25 surface)", "LS71": "Linear split model, own network, pass 20 (loop not settled)",
          "NL71": "Nonlinear split model, own network, pass 5, S_c 0.50 (loop not settled)"}
-CHECK = {"LS71_next": "Check: linear split, heads the rule finds on the pass 20 surface itself", "NL71_next": "Check: nonlinear split, heads the rule finds on the pass 5 surface itself (minimum-area rule)"}
+# paste a34c-12: the main head rows are like for like, the rule applied to each surface itself (the split models' "_next" head sets);
+# the heads of the network the scored pass was solved on are the check rows
+HEADS = {"LID": "LID", "AD": "AD", "LS71": "LS71_next", "NL71": "NL71_next"}
+CHECK = {"LS71": "Check: linear split, heads of the network pass 20 was solved on", "NL71": "Check: nonlinear split, heads of the network pass 5 was solved on"}
 COL = {"LID": "0.35", "AD": "#08306b", "LS71": "#b2182b", "NL71": "#e6550d"}
 MARK = {"LID": "*", "AD": "o", "LS71": "s", "NL71": "D"}
 SHORT = {"LID": "Real landscape", "AD": "AD", "LS71": "Linear split", "NL71": "Nonlinear split"}
@@ -171,12 +176,12 @@ def compute() -> None:
     rows["AD"] |= {"n_heads": int(Dm.shape[0]), "rates": q, "rms_m": a["rms_m"], "median_m": a["median_m"], "pairs_from": src, "n_no_partner": a["n_no_partner"]}
     for k in ("LS71", "NL71", "LS71_next", "NL71_next"):
         r = S["rows"][k]
-        rows.setdefault(k, {"name": CHECK.get(k)})
+        rows.setdefault(k, {"name": k})
         rows[k] |= {"n_heads": r["n_heads"], "rates": r["rates"], "rms_m": r["rms_m"], "median_m": r["median_m"], "pairs_from": r["source"], "n_no_partner": r["n_no_partner"], "n_channel_cells": r["n_channel_cells"]}
     for r in rows.values():
         for v in r["rates"].values():
             v["F"] = fscore(v["hit_rate"], v["accuracy"])
-    for k in ORDER[1:] + tuple(CHECK):
+    for k in ORDER[1:] + ("LS71_next", "NL71_next"):
         print(k, "heads", rows[k]["n_heads"], rows[k]["rates"]["50"], "misfit", rows[k]["rms_m"], rows[k]["median_m"], flush=True)
 
     # ---- the window of the two own-network surfaces, for the oblique views
@@ -202,15 +207,17 @@ def table() -> dict[str, Any]:
 
     md = ["TABLE one surface", "", "| surface | hilltop curvature ÷ lidar (68 %) | hillslope gradient ÷ lidar (68 %) | check: gradient ÷ lidar, own channel cells left out | heads made (inside the study area) | hit rate at 50 m (of 67) | "
           "accuracy at 50 m | F at 50 m | hit, accuracy, F at 25 m | hit, accuracy, F at 100 m | all-heads misfit (m) | median pair distance (m) |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for k in ORDER + tuple(CHECK):
-        r, q = rows[k], rows[k]["rates"]
-        if k in CHECK:
+    for k, main in [(k, True) for k in ORDER] + [(k, False) for k in CHECK]:
+        r = rows[k]
+        h = rows[HEADS[k]] if main else r
+        q = h["rates"]
+        if not main:
             shape = " | | "
         else:
             crest = f"too few crests to measure ({r['n_crest']} cells)" if r["few_crests"] else f"{r['crest_ratio']:.2f}{iv(r['crest_ci68_ratio'])}"
             shape = f"{crest} | {r['gradient_ratio']:.2f}{iv(r['gradient_ci68_ratio'])} | {r['gradient_ratio_own_channels_excluded']:.2f} "
-        md.append(f"| {r['name']} | {shape}| {r['n_heads']:,} | {q['50']['hit_rate']:.2f} ({q['50']['mapped_hit']}) | {q['50']['accuracy']:.2f} ({q['50']['heads_within']:,}) | {q['50']['F']:.2f} | "
-                  + " | ".join(f"{q[x]['hit_rate']:.2f}, {q[x]['accuracy']:.2f}, {q[x]['F']:.2f}" for x in ("25", "100")) + f" | {r['rms_m']:.0f} | {r['median_m']:.0f} |")
+        md.append(f"| {r['name'] if main else CHECK[k]} | {shape}| {h['n_heads']:,} | {q['50']['hit_rate']:.2f} ({q['50']['mapped_hit']}) | {q['50']['accuracy']:.2f} ({q['50']['heads_within']:,}) | {q['50']['F']:.2f} | "
+                  + " | ".join(f"{q[x]['hit_rate']:.2f}, {q[x]['accuracy']:.2f}, {q[x]['F']:.2f}" for x in ("25", "100")) + f" | {h['rms_m']:.0f} | {h['median_m']:.0f} |")
     open(od("table.md"), "w").write("\n".join(md) + "\n")
     print("\n".join(md), flush=True)
     return rows
@@ -315,14 +322,14 @@ def figure_b(rows: dict[str, Any]) -> str:
     plt.rcParams.update({"font.size": 10, "axes.titlesize": 11.5, "axes.labelsize": 10})
     fig, ax = plt.subplots(figsize=(6.4, 6.2))
     # label offsets in points, placed after looking at the render; presentation only
-    off = {"LID": (12, 0, "left", "center"), "AD": (11, 0, "left", "center"), "LS71": (11, 0, "left", "center"), "NL71": (0, 12, "center", "bottom")}
+    off = {"LID": (0, 14, "center", "bottom"), "AD": (11, 0, "left", "center"), "LS71": (0, -12, "center", "top"), "NL71": (0, 12, "center", "bottom")}
     for k in ORDER:
-        q = rows[k]["rates"]["50"]
+        q = rows[HEADS[k]]["rates"]["50"]
         ax.scatter(q["hit_rate"], q["accuracy"], marker=MARK[k], s=300 if MARK[k] == "*" else 130, color=COL[k], edgecolors="k", linewidths=0.8, zorder=4)
         dx, dy, ha, va = off[k]
-        ax.annotate(f"{SHORT[k]}\nF {q['F']:.2f}", (q["hit_rate"], q["accuracy"]), xytext=(dx, dy), textcoords="offset points", ha=ha, va=va, fontsize=9.5, color="0.1", zorder=5)
-    ax.set_xlim(0, 1)
-    ax.set_ylim(0, 1)
+        ax.annotate(f"{SHORT[k]}\nF {q['F']:.2f}, {rows[HEADS[k]]['n_heads']} heads", (q["hit_rate"], q["accuracy"]), xytext=(dx, dy), textcoords="offset points", ha=ha, va=va, fontsize=9.5, color="0.1", zorder=5)
+    ax.set_xlim(0, 0.6)
+    ax.set_ylim(0, 0.6)
     ax.set_aspect("equal")
     ax.grid(color="0.92", zorder=0)
     ax.set_xlabel("hit rate: share of the 67 mapped heads with one of\nthe surface's heads within 50 m (further right is better)")
@@ -332,9 +339,9 @@ def figure_b(rows: dict[str, Any]) -> str:
         ax.spines[s].set_visible(False)
 
     def r50(k: str) -> dict:
-        return rows[k]["rates"]["50"]
-    what = (f"Under the area × slope² rule at K₀ and D/U 71 m, F at 50 m is {r50('LID')['F']:.2f} for the real landscape, {r50('NL71')['F']:.2f} for the nonlinear split model, {r50('LS71')['F']:.2f} for the linear split model "
-            f"and {r50('AD')['F']:.2f} for the AD model. The split models are on their own networks, which had not settled.")
+        return rows[HEADS[k]]["rates"]["50"]
+    what = (f"With every surface scored the same way (the area × slope² rule applied to the surface itself, K₀ and D/U 71 m), F at 50 m is {r50('LID')['F']:.2f} for the real landscape, {r50('NL71')['F']:.2f} for the nonlinear split model, "
+            f"{r50('LS71')['F']:.2f} for the linear split model and {r50('AD')['F']:.2f} for the AD model. The split models' networks had not settled.")
     fig.tight_layout()
     save(fig, FIG_B, what, -0.01)
     return what
@@ -343,11 +350,14 @@ def figure_b(rows: dict[str, Any]) -> str:
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--fig-only", action="store_true")
+    p.add_argument("--fig-b-only", action="store_true", help="the table and Figure 7 only, from the stored table.json")
     a = p.parse_args()
-    if not a.fig_only:
+    if not (a.fig_only or a.fig_b_only):
         compute()
     rows = table()
-    caps = {FIG_A: figure_a(rows), FIG_B: figure_b(rows)}
+    caps = ({} if a.fig_b_only else {FIG_A: figure_a(rows)}) | {FIG_B: figure_b(rows)}
+    if a.fig_b_only:
+        caps = load_json(od("captions.json")) | caps
     dump(caps, od("captions.json"))
     for k, v in caps.items():
         print(k, "|", v, flush=True)
