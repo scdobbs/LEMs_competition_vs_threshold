@@ -21,6 +21,8 @@ Input: `$GROUP_HOME/lemcvt_results/20261208T192125Z_a34b_ttv_K_D_recovery/measur
 
 **Revised again, 14:45 PST (paste a34c-9).** The channel-head panel is taken off both scorecards again: Figures 1 and 3 are the 3D views with hilltop curvature and hillslope gradient only. The companion figure for channel heads is the hit-rate figure of 7 December (Figure 4, section 3.2), with a short caption. Table 3 stays as a record. No solve was run; pastes a34c-7 and a34c-8 were cancelled before anything was done under them.
 
+**Added 9 December, 03:45 PST (paste a34c-10 and its addendum).** New section 3.3: the head test for the two split models at K₀ and D/U 71 m, each on its own channel network, with a new figure (Figure 5, `figures/a34c/fig4_heads_DU71.png`). Solves were run for this (12.9 core-hours). The linear loop did not settle in 20 passes; the nonlinear loop converged on passes 0 to 5 and stopped at pass 6. The mass-balance tolerance was not used. The scorecards and the figure of 7 December are unchanged.
+
 Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median over the surface's own crest cells inside the M&D study area. **Hillslope gradient**: the gradient of the surface smoothed at 2 m, median over interior hillslope cells inside the study area, valley floor excluded. **K₀**: the channel coefficient from the lidar's channel profiles. **Heimsath's D**: 0.0025 m²/yr, measured where ridgetops lower at 35 m/Myr, so D/U = 71 m. **Match**: the model's 68 % interval overlaps the field value's 68 % interval.
 
 ## 1. Summary
@@ -43,6 +45,7 @@ Names used here. **Crest sharpness**: the 11 m curvature of ridge crests, median
 8. **The fitted AD and fitted linear split models match on nothing** (AD: K 8.6 × at 1 m and 2.3 × at 8 m, crests 4.2 and 2.8 ×, gradient 0.69 and 0.85 ×; linear split: K 0.89 ×, crests 0.24 ×, gradient 0.76 ×).
 9. **The field values are known to about 3 to 5 %** by these intervals: K 0.97 to 1.03, crest sharpness 0.96 to 1.05, gradient 0.97 to 1.03. Those are uncertainties of a median; the landscape's own cell-to-cell spread is far wider (crest 0.21 to 2.00, gradient 0.51 to 1.67).
 10. **D/U (Figure 2, unchanged).** The nonlinear model's crests match the lidar's at D/U = 69 m, against Heimsath's 71 m.
+11. **Channel heads at K₀ and D/U 71 m, each model on its own network (section 3.3, 9 December).** The linear split model finds 0.42 of the 67 mapped heads within 50 m, but only 0.13 of its 434 heads are near one. The nonlinear split model finds 0.24, with 0.33 of its 48 heads near one. The real landscape under the same rule: 0.48 and 0.35. Neither loop settled; the nonlinear loop converged on passes 0 to 5 and stopped at pass 6. On its own network the linear model's gradient falls from 2.01 to 1.51 × the lidar's; the nonlinear model's curvature and gradient stay at 0.94 and 0.96.
 
 ## 2. The bars and the rule
 
@@ -188,6 +191,85 @@ Observations.
 - **Where the top is.** The highest cell is 1,566 m in a straight line from the nearest outlet, where the lidar stands at 314 m. A rise of about 8,000 m over that distance is a mean gradient near 5, of the same order as the measured median hillslope gradient (9.1 × the lidar's 0.37, about 3.4).
 - **So the 6,021 to 7,679 m in the window is the model, not a boundary fault.** Its recorded misfit to the lidar's elevations inside the study area is 36,391,431 m², a root of about 6,033 m.
 
+### 3.3 Channel heads at the field's K and D/U of 71 m, each model on its own network (paste a34c-10, 9 December)
+
+The head test of 7 December is redone here for the two split models at the scorecard's parameters: K₀ and Heimsath's D scaled to 65 m/Myr (D = 0.004643 m²/yr, D/U 71 m). Each model is solved on the channel network it finds on its own surface, by the loops of Addenda 28 and 32. The scorecards (Figures 1 and 3) are not changed.
+
+![Figure 5](figures/a34c/fig4_heads_DU71.png)
+
+**Figure 5.** *What it shows:* At K₀ and D/U 71 m, each on its own channel network, the linear split model finds 0.42 of the 67 mapped heads within 50 m with 0.13 of its 434 heads near one, and the nonlinear split model 0.24 with 0.33 of its 48 (real landscape under the same rule: 0.48 and 0.35); their all-heads misfits are 211 m and 228 m against the real landscape's 128 m. The lighter points are the earlier split-model runs (linear at its fitted K and D, D/U 304 m; nonlinear at D/U 38 m), and the AD model and the real landscape are as before.
+
+The file is `figures/a34c/fig4_heads_DU71.png`. The figure of 7 December (`figures/a33b/fig1_hit_rate_accuracy.png`, Figure 4) is not touched.
+
+**Observations.**
+
+1. Linear split model. The loop ran its 20 passes and did not settle: 10 to 12 % of network cells still change at every pass from pass 8 on, and the misfit alternates between about 835 and 857 m². Pass 20 is scored and flagged, as Addendum 28's linear loop was. Its network is about twice the lidar's (39,451 cells against 20,995), with 434 heads inside the study area against the real landscape's 98 under the same rule and the 67 mapped.
+2. With that many heads the linear split model finds 0.42 of the mapped heads within 50 m (28 of 67), close to the real landscape's 0.48, but only 0.13 of its own heads are near a mapped one (0.35 for the real landscape). Its all-heads misfit is 211 m against 128 m.
+3. Nonlinear split model. The minimum area is (k_s / S_c)^(1/m) = (4.8591 / 0.50)^(1/0.33) = 983.3 m² (692.5 m² at S_c 0.561). Passes 0 to 5 all converged in full (relative residual about 1e-15, mass balance about 1e-13), passes 0 and 1 only through the retry. The share of cells changed fell from 28 % to 5.1 % but did not reach 0.5 %. At pass 6 (11.2 % changed) the first solve and the retry both failed. The loop stopped there; pass 5 is scored, the last converged pass, flagged as not settled.
+4. The tolerance of the a34c-10 addendum was not used on any pass. At pass 6 neither S_c 0.50 solve was inside it: the first had a relative residual of 2.2e-5 (limit 1e-5; mass balance +5.5e-4), the retry's last 3.1e-5 with mass balance +3.6e-2. So there is no accepted-and-flagged surface, and the report on where the mass-balance error sits does not apply. The code for it is in `a34d_score.py` and was not exercised.
+5. The nonlinear model's network at pass 5 has 18,230 cells and 48 heads inside the study area. It finds 0.24 of the mapped heads within 50 m (16 of 67) and 0.33 of its heads are near one (16 of 48). At D/U 38 m the one-pass rows found 0.33 to 0.34 with 0.36 to 0.38. Its all-heads misfit is 228 m (168 m at D/U 38 m).
+6. Hillslope cells at the slope limit inside the study area at pass 5: 0.32 %. The controls: 0.66 % for the lidar's network at D 0.0025 and S_c 0.561 (Addendum 32's control), and 0.98 to 0.99 % for the stored runs on the lidar's network at D 0.004 and 0.005 with S_c 0.50 (Addendum 34).
+7. Heads the rule finds on the scored surface itself (the network a next pass would use) give nearly the same scores: linear 0.45 and 0.14, nonlinear 0.19 and 0.29 (last two rows of Table 4). The networks differ from the scored ones by 10.5 % and 11.2 % of cells.
+
+**Table 4. Heads against the 67 mapped heads (the a33b test, unchanged: area × slope² rule at 876 m², flow-path distance, heads inside the study area).** Bold is the primary distance, 50 m.
+
+| surface and rule | heads inside the study area | hit rate at 25 m (mapped heads hit, of 67) | hit rate at 50 m | hit rate at 100 m | accuracy at 25 m (its heads near a mapped head) | accuracy at 50 m | accuracy at 100 m | all-heads misfit, root of H (m) | median pair distance (m) |
+|---|---|---|---|---|---|---|---|---|---|
+| Real landscape, area × slope² rule at 876 m² | 98 | 0.21 (14) | **0.48** (32) | 0.64 (43) | 0.15 (15) | **0.35** (34) | 0.54 (53) | 128 | 81 |
+| Linear split model on its own network, K₀ and D/U 71 m | 434 | 0.19 (13) | **0.42** (28) | 0.70 (47) | 0.04 (19) | **0.13** (56) | 0.41 (178) | 211 | 118 |
+| Nonlinear split model on its own network (minimum-area rule), K₀ and D/U 71 m, S_c 0.50 | 48 | 0.12 (8) | **0.24** (16) | 0.42 (28) | 0.17 (8) | **0.33** (16) | 0.67 (32) | 228 | 119 |
+| Linear split model, self-consistent, K and D held | 89 | 0.12 (8) | **0.40** (27) | 0.45 (30) | 0.12 (11) | **0.37** (33) | 0.47 (42) | 203 | 105 |
+| Nonlinear split model, one pass | 72 | 0.16 (11) | **0.34** (23) | 0.55 (37) | 0.18 (13) | **0.36** (26) | 0.62 (45) | 168 | 71 |
+| Nonlinear split model, one pass, with the minimum-area rule | 63 | 0.15 (10) | **0.33** (22) | 0.55 (37) | 0.17 (11) | **0.38** (24) | 0.67 (42) | 168 | 90 |
+| AD model, share-of-uplift rule (incision at least half of uplift) | 260,634 | 1.00 (67) | **1.00** (67) | 1.00 (67) | 0.01 (2,147) | **0.03** (8,982) | 0.15 (39,355) | 283 | 194 |
+| AD model, incision-to-diffusion rule calibrated at the mapped heads | 346 | 0.07 (5) | **0.19** (13) | 0.51 (34) | 0.01 (5) | **0.05** (16) | 0.15 (53) | 274 | 200 |
+| AD model, area × slope² rule at 876 m² | 75 | 0.00 (0) | **0.00** (0) | 0.10 (7) | 0.00 (0) | **0.00** (0) | 0.24 (18) | 211 | 162 |
+| Linear split model, K₀ and D/U 71 m: heads the rule finds on the scored surface | 436 | 0.21 (14) | **0.45** (30) | 0.72 (48) | 0.05 (21) | **0.14** (59) | 0.42 (181) | 214 | 117 |
+| Nonlinear split model, K₀ and D/U 71 m: heads the rule finds on the scored surface (minimum-area rule) | 45 | 0.10 (7) | **0.19** (13) | 0.42 (28) | 0.16 (7) | **0.29** (13) | 0.64 (29) | 232 | 119 |
+
+**Table 5. Hilltop curvature and hillslope gradient ÷ lidar on the two new surfaces, against the same model on the lidar's network (Table 1).**
+
+| model at K₀ and D/U 71 m | on the lidar's network: curvature, gradient | on its own network: curvature, gradient | crest cells (segments), own network |
+|---|---|---|---|
+| Linear split | 1.02, 2.01 | 1.02, 1.51 (pass 20) | 1,440 (15) |
+| Nonlinear split, S_c 0.50 | 0.96, 0.95 (interpolated between D 0.004 and 0.005) | 0.94, 0.96 (pass 5) | 1,447 (11) |
+
+The gradient is the median over the scorecard's hillslope cells, which are defined with the lidar's network, so on an own-network surface some of those cells are channel cells.
+
+**Table 6. The linear loop (selected passes; all 20 are in `du71/LS71.json`).**
+
+| pass | heads by the rule (whole domain) | network cells | share of cells changed | misfit to the lidar (m²) |
+|---|---|---|---|---|
+| start (lidar's network) | | 20,995 | | 3,431 |
+| 1 | 1,379 | 66,877 | 223.8% | 1023 |
+| 2 | 852 | 48,644 | 49.7% | 867 |
+| 3 | 676 | 42,260 | 33.4% | 858 |
+| 4 | 698 | 41,811 | 26.1% | 846 |
+| 5 | 659 | 40,054 | 18.1% | 837 |
+| 10 | 676 | 40,559 | 10.6% | 854 |
+| 15 | 669 | 39,295 | 10.9% | 833 |
+| 18 | 678 | 40,162 | 11.7% | 857 |
+| 19 | 666 | 38,822 | 10.8% | 833 |
+| 20 | 653 | 39,451 | 10.4% | 857 |
+
+**Table 7. The nonlinear loop.**
+
+| pass | heads by the rule | cells removed by the minimum area | network cells (upper ends) | share of cells changed | solve | misfit to the lidar (m²) | hillslope cells at the slope limit, study area | core-hours |
+|---|---|---|---|---|---|---|---|---|
+| 0 | lidar network | 347 | 20,648 (109) |  | first solve failed, retry converged | 549.8 | 0.46% | 2.10 |
+| 1 | 86 | 964 | 17,677 (70) | 28.0% | first solve failed, retry converged | 548.3 | 0.32% | 2.27 |
+| 2 | 97 | 855 | 18,257 (72) | 9.5% | converged on the first solve | 548.2 | 0.35% | 0.60 |
+| 3 | 98 | 900 | 18,008 (75) | 6.0% | converged on the first solve | 542.2 | 0.27% | 0.78 |
+| 4 | 91 | 726 | 18,297 (71) | 6.6% | converged on the first solve | 545.9 | 0.31% | 0.36 |
+| 5 | 94 | 732 | 18,230 (73) | 5.1% | converged on the first solve | 546.5 | 0.32% | 0.60 |
+| 6 (stopped) | 97 | | 18,810 | 11.2% | first solve and retry both failed, neither inside the tolerance | | | 5.13 |
+
+**Interpretation.**
+
+- A self-consistent network moves the linear split model's gradient (2.01 to 1.51 × the lidar's) because the model doubles its channel network and so shortens its hillslopes. Its curvature does not move (1.02), as expected for a model whose crest curvature is U/D. The cost is on the head test: four in five of its heads are spurious at 50 m.
+- The nonlinear split model's curvature and gradient are unchanged by the self-consistent network to within 0.02. Its head scores are lower than at D/U 38 m, mostly in hit rate: it makes fewer heads (48 against 63 to 72), with a larger minimum area (983 against 692 m²).
+- Neither loop settled, so both rows describe a network that is still moving by 5 to 12 % of cells a pass. The next-network rows of Table 4 show the scores are not sensitive to which of the last two networks is used.
+
 ### 3.1 Earlier versions of Figure 1, kept for the record
 
 ![The two-panel scorecard, dots only.](figures/a34c/fig1_scorecard_2panels.png)
@@ -251,9 +333,14 @@ Notes on the rows.
 - **The intervals are sampling uncertainty only.** They do not include the choice of crest rule, window, smoothing scale or block size. Another block size would change the gradient bar.
 - **The model crest intervals are lopsided** (for example 0.89 with 0.71 to 0.91): the nonlinear model's crests fall in 16 to 19 segments against the lidar's 311, so the bootstrap has few segments to draw from.
 
+- Section 3.3: neither own-network loop settled. The linear row is pass 20 of a loop still changing 10 % of cells a pass; the nonlinear row is pass 5, after which no solve was accepted. The nonlinear loop's history depends on the start (the stored surface at D 0.0050) and on the retry ladder, which is my choice.
+- Section 3.3: the earlier linear split point on Figures 4 and 5 is the Addendum 28 run at the fitted K (0.89 × K₀) and D = 0.0198 m²/yr, which is D/U 304 m, not 38 m. Only the two nonlinear points are at D/U 38 m. The line under Figure 4's caption ("Head runs use Heimsath's D unscaled (D/U 38 m)") is not true of that point; it is left as committed pending a decision.
+
 ## 7. Figures checked
 
 I rendered and looked at the three figures of this revision. Figures 1 and 3: 3D views, two dot panels with the new labels, no head panel, no labels overlapping; the fitted linear split curvature is an arrow with its value; the Figure 3 nonlinear row reads "K fitted, D set at 0.003 (elevations can't pick D)". Figure 4 (the hit-rate figure): points, bars and labels as on 7 December, with the caption now three lines; its vertical axis label on the left panel still runs close to the horizontal one at the corner, as it did before, and I left the figure otherwise as it is. Captions are "What it shows" only. The shaded-relief versions and the other kept figures were not redrawn. Figure 2 is as before.
+
+Figure 5 (`fig4_heads_DU71.png`) was rendered twice and looked at. First render: the two new labels' leader lines crossed the other points and the legend covered the lowest bar's marker; labels and legend were moved. Second render: every point, line and label is readable; the legend touches the end of the real landscape's bar without hiding its value.
 
 ## 8. Choices made
 
@@ -269,9 +356,22 @@ I rendered and looked at the three figures of this revision. Figures 1 and 3: 3D
 - **K has no model interval,** so its rule is the value inside the bar.
 - **The same bootstrap draws** are used for every surface, but the match rule is the plain overlap asked for, not a paired difference.
 
+Paste a34c-10 (section 3.3):
+
+- Start of the linear loop: the stored steady surface at these values on the lidar's network (Addendum 25 `SP_f35_25`) and the lidar's network. Start of the nonlinear loop: the stored Addendum 34 surface at D 0.0050, S_c 0.50 (the nearest stored D).
+- Nonlinear retry ladder: S_c 0.65, 0.60, 0.55, 0.50 (Addendum 32 used 0.65, 0.60, 0.58 and its held value).
+- The pilot ran pass 1 of the linear loop, and passes 0 and 1 of the nonlinear loop (pass 0 is on the lidar's network, so pass 1 is the first on its own).
+- The linear loop was submitted before the nonlinear pilot had printed its estimate: it costs 0.1 core-hours, and the nonlinear loop's 40 core-hour guard kept the total under 60 whatever the pilot found.
+- Heads of a surface are the heads of the network its scored pass was solved on (Addendum 33's choice); the heads the rule finds on the scored surface are added to Table 4.
+- Tolerance addendum: "the usual limit" for the residual is read as the Addendum 32 flag limit, relative residual at most 1e-5. The candidates are the first solve and the retry's last solve, both at S_c 0.50.
+- `a34d_nl_loop.py` is a copy of `a32_loop.py` with the changes written out; no Addendum 28, 32 or 33 file was changed.
+- Old points on Figure 5 are labelled with their real values (the linear one D/U 304 m).
+
 ## 9. Files and jobs
 
 - Scripts: `reports/v2/scripts/a34c_heads.py` (the head scores and the AD surface check), `reports/v2/scripts/a34c_tiles.py` (cuts the stored surfaces to the study-area box for the relief panels), `reports/v2/scripts/a34c_measure.py` (the lidar's spread, rows 3 and 6), `a34c_boot.py` (the block bootstrap), `a34c_figs.py` (all eight figures, the table).
 - Figures: `reports/v2/figures/a34c/fig1_scorecard.png` and `fig3_scorecard_fitted.png` (with 3D views), `fig1_scorecard_hillshade.png` and `fig3_scorecard_fitted_hillshade.png` (the same with shaded relief), `reports/v2/figures/a33b/fig1_hit_rate_accuracy.png` (Figure 4), `fig1_scorecard_2panels.png`, `fig1_scorecard_3rows.png`, `fig1_scorecard_full.png` (ten rows), `fig2_D_over_U.png`.
 - Jobs on `serc`, 2 CPUs each, all completed: 55192144 `a34c_measure` (1 min 52 s), 55194267 and 55195269 `a34c_boot` (35 s each; the second added the K-fitted surface and reproduced the first nine intervals). 55195881 `a34c_item6` (2 min 53 s: the measure script again with the AD surface added, then the bootstrap with it added). 55197649 `a34c_tiles` (24 s: loads eight stored surfaces and cuts them, nothing measured). 55198039, 55198127 and 55198344 `a34c_figs` (about 1 min each: the figure script, run as a job because the 3D drawing is heavier; the second and third were layout changes), 55199925 `a34c_heads` (41 s: the head rules on the AD surface at the field values and F for every row), 55200206 and 55200455 `a34c_figs` (about 1 min each: the head panel, then its labels). Two further figure jobs, 55199343 and 55199522, drew a true-scale version that was reverted. 55201925 `a34c_three_figs` (1 min 10 s: the hit-rate figure with its new caption, then the scorecards without the head panel), 55202105 and 55202310 `a34c_figs` (about 1 min each: one word in the Figure 3 caption; the first of the two redrew it unchanged because my text patch had not applied). Before the 3D views the figures were drawn from the stored numbers and that small file in a few seconds on the login node.
 - Nothing reads the `channels` or `channel_heads` layers of `md1989_fig3.gpkg`.
+
+Paste a34c-10: scripts `a34d_loops.py` (linear loop, pilot), `a34d_nl_loop.py` (nonlinear loop with the tolerance), `a34d_score.py` (heads, Table 5, Figure 5). Output in `<run directory>/du71/`. Jobs (serc, 1 CPU for the loops, 2 for scoring): 55203126 pilot (3 h 40 min, ended by its time limit during the pass 1 retry; estimate 1.8 h, the retry solves were slower than Addendum 32's; the loop resumed from its stored solves and lost about 45 min), 55209572 linear loop (7 min), 55218772 nonlinear loop (9 h 2 min of a 44 h limit), 55260611 scoring (failed in 12 s on an unset shell variable in the job file, fixed), 55260681 scoring (2 min), 55260782 figure only (15 s). 12.9 core-hours in all, 11.8 of them nonlinear solves, against the 60 allowed.
