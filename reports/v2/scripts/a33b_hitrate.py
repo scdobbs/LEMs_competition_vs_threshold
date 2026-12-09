@@ -115,7 +115,8 @@ def main() -> None:
             f"{max(r50(k)['accuracy'] for k in sp):.2f} of their own heads near one, close to the real landscape under the same rule ({r50('OBS')['hit_rate']:.2f} and {r50('OBS')['accuracy']:.2f}). "
             f"No AD rule does both: the share-of-uplift rule finds every mapped head only by making {rows['AD1']['n_heads']:,} heads ({r50('AD1')['accuracy']:.2f} of them near one), and the other two find "
             f"{r50('ADAS')['hit_rate']:.2f} and {r50('ADR')['hit_rate']:.2f} with {r50('ADAS')['accuracy']:.2f} and {r50('ADR')['accuracy']:.2f} of their heads near one.")
-    note = "Head runs use Heimsath's D unscaled (D/U 38 m); runs at D/U 71 m to follow."
+    note = ("Head runs: the nonlinear split points use Heimsath's D unscaled (D/U 38 m); the linear split point uses its fitted K and D (D/U 304 m). "
+            "Runs at D/U 71 m are in the scorecard report, sections 3.3 and 3.4.")
     fig.text(0.01, -0.02, f"What it shows: {what}\n{note}", ha="left", va="top", fontsize=9, wrap=True, transform=fig.transFigure)
     os.makedirs(FIG_DIR, exist_ok=True)
     fig.savefig(os.path.join(FIG_DIR, "fig1_hit_rate_accuracy.png"), dpi=160, bbox_inches="tight", facecolor="white")
