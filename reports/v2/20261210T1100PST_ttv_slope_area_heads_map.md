@@ -13,6 +13,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 12:10 PST (Steve's request after a35-5).** New section 10: the same figure with Montgomery and Dietrich's field heads as a density map, the medians of the rule-made heads on top, and our mapped heads taken out (`fig_S_heads_area_slope_md_density.png`). No new reading; the Figure S version is kept.
 
+**Added 10 December, 12:25 PST (paste a35-6).** New section 11: the rule-made heads read without the snap, and the AD model's heads under both head rules, on the field heads' density (`fig_S_heads_md_density_final.png` for the paper, `fig_S_heads_md_snap_compare.png` for the supplement, Table 6). Stored surfaces only; no solve.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -296,6 +298,46 @@ The 63 field heads have median area 7,400 m² (4,800 to 10,350) and median slope
 3. The medians are the snapped readings of Table 5. Section 9 gives the unsnapped ones; the linear model's unsnapped median (1,296 m², 0.99) is further from the field heads.
 4. Axis limits are fixed (slope 0.1 to 4, area 300 to 10⁵ m²); all of the estimated density is inside them.
 5. Job 55432923, 2 CPUs, under 0.02 core-hours (estimate 1 min, limit 2 min).
+
+## 11. Paste a35-6: unsnapped heads, and AD under both head rules
+
+Script `reports/v2/scripts/a35e_heads_final.py`; output `<run>/a35e/`. Every head is read at the 12 m block it sits in, on its own surface; for the four earlier sets these are section 9's readings without the snap, reproduced exactly. The Péclet-rule heads (the incision-to-diffusion rule of Addendum 33) were made again with the stored code path; the scorecard's 306 and 360 heads and their stored flow-path distances were reproduced before anything was read.
+
+![Figure S, paper version](figures/a35/fig_S_heads_md_density_final.png)
+
+**Table 6. Heads read at the 12 m block each sits in (no snap), and where each median falls in the field heads' density.**
+
+| heads | number | drainage area (m²): 25th, median, 75th | slope (m/m): 25th, median, 75th | share of the field heads' density enclosed by the contour through the median |
+|---|---|---|---|---|
+| Real landscape's own heads (area × slope² rule on the lidar) | 98 | 3,600, 5,112, 7,632 | 0.38, 0.46, 0.54 | 35 % |
+| Nonlinear split model | 45 | 5,184, 5,616, 6,120 | 0.41, 0.43, 0.44 | 37 % |
+| Linear split model | 436 | 1,008, 1,296, 1,728 | 0.90, 0.99, 1.09 | 90 % |
+| AD model, area × slope² rule | 320 | 288, 720, 1,008 | 1.05, 1.27, 2.89 | 99.5 % |
+| AD model, Péclet rule (calibrated at the mapped heads) | 306 | 864, 1,296, 1,872 | 1.62, 2.03, 3.63 | above 99.9 % |
+| Real landscape under the Péclet rule (control, not drawn) | 360 | 432, 576, 864 | 0.31, 0.38, 0.48 | above 99.9 % |
+
+A smaller share means the median is nearer the middle of the field heads (median 7,400 m² and 0.47).
+
+**What it shows.**
+
+1. The nonlinear split model and the real landscape are in the middle of the field heads, as in section 10 (37 % and 35 %).
+2. The linear split model is at their steep, small-area edge (1,296 m² at 0.99; 90 %).
+3. The AD model is outside the field heads under both rules. The Péclet rule moves its heads to more area (1,296 against 720 m²) but onto steeper ground (2.03 against 1.27), so it is no closer.
+4. The control: on the real landscape itself the Péclet rule puts heads at about a tenth of the field heads' area (576 against 7,400 m²) at similar slopes (0.38). So the Péclet rule does not return the field heads' area and slope even on the real surface; the AD model's miss under that rule is not only the model's.
+
+![Figure S, snap comparison](figures/a35/fig_S_heads_md_snap_compare.png)
+
+The snap matters for the linear split model only: its median goes from 2,448 m² and 0.90 (snapped, 94 %) to 1,296 m² and 0.99 (90 %), and its whiskers shrink. The other three medians barely move, and the order of the four sets is the same in both panels.
+
+**Choices.**
+
+1. The Péclet-rule heads use the code of `a33_heads.py` and `a34c_heads.py`: on the AD surface the threshold is R_cal scaled by that surface's own K and D (12.97); on the lidar it is R_cal (569) with the 1 m AD fit's K and D. Heads are those inside the study area.
+2. Percentiles are over heads with a slope. Two of the 45 nonlinear heads have none (their block has no block upslope); so the nonlinear 75th percentile of area is 6,120 m² here against 6,048 m² in section 9's text, where those two were kept in the area percentiles.
+3. The density and the enclosed shares are computed as in section 10. The area axis now starts at 200 m² (it was 300) so the AD whisker is not cut; the shares did not change at the precision shown.
+4. The head-rule line of section 10 is left off both figures: two rules are now shown and the paste does not ask for it.
+5. The supplement's left panel is section 10's figure without that line. The legend is at the upper right in both figures.
+6. Shares above 99.9 % are written that way, not as 100 %.
+7. Jobs 55434439 (26 s) and 55434691 (rerun for the axis and the legend), 2 CPUs each, under 0.04 core-hours together (estimate 4 min, limit 8 min; then 1 min, limit 2 min).
 
 ## Appendix A. Run ids and files
 
