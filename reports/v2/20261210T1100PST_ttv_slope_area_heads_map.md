@@ -9,6 +9,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 11:25 PST (paste a35-3).** New section 8: the slope–area figure with the lidar's median line, the 67 mapped heads and each model's heads on it (`fig_A1_slope_area_heads.png`, Table 4). Stored surfaces only; no solve. The earlier versions are kept.
 
+**Added 10 December, 12:00 PST (paste a35-5).** New section 9: every head read at the head rule's own 12 m scale and drawn as area against slope (`fig_S_heads_area_slope.png`, Table 5). Stored surfaces only; no solve. Two things differ from what the paste expected: the rule-made heads do move under the snap, and the mapped heads read this way plot mostly below the rule's line.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -228,6 +230,50 @@ No head has a slope at or below zero, so all 67 mapped heads are drawn.
 4. The lidar median line is broken where a bin was dropped, as in Figure A1; lone bins are drawn as dots.
 5. The row for the real landscape's own heads and the count of heads under 100 m² are additions to the table.
 6. Job 55428770, 2 CPUs, 3 min 12 s, 0.11 core-hours (estimate 4 min, limit 8 min).
+
+## 9. Paste a35-5: the heads in area–slope space at the head rule's own scale
+
+Script `reports/v2/scripts/a35d_heads_area_slope.py`; output `<run>/a35d/`. Each surface's 12 m blocks were rebuilt with the head rule's own code (`a27_common.md_products`) and reproduce the stored head statistic exactly. Area is the block's drainage area; slope is the rule's slope (over the first 10 m or more up the largest-area donor chain). Their product, area × slope², is the number the rule compares with 876 m².
+
+![Figure S](figures/a35/fig_S_heads_area_slope.png)
+
+**Table 5. Heads read on the 12 m blocks of their own surface, after the snap.**
+
+| heads | number | moved to another block | no flow-path block within 15 m (stays, flagged) | median distance moved (m) | drainage area (m²): 25th, median, 75th | slope (m/m): 25th, median, 75th |
+|---|---|---|---|---|---|---|
+| Mapped heads, on the lidar | 67 | 16 | 16 | 9.5 | 2,016, 4,032, 7,272 | 0.31, 0.37, 0.45 |
+| Mapped heads without the snap (the block each sits in); check, not drawn | 67 | not snapped | not snapped | not snapped | 936, 2,016, 5,544 | 0.32, 0.39, 0.46 |
+| Real landscape's own heads (the rule on the lidar), on the lidar | 98 | 20 | 3 | 7.4 | 3,888, 6,048, 9,288 | 0.35, 0.44, 0.53 |
+| AD model heads, on the AD surface | 320 | 73 | 246 | 9.2 | 720, 1,008, 1,440 | 1.05, 1.27, 2.85 |
+| Linear split model heads, on its surface | 436 | 277 | 121 | 7.8 | 1,728, 2,448, 5,472 | 0.47, 0.90, 1.05 |
+| Nonlinear split model heads, on its surface | 45 | 11 | 2 | 8.6 | 5,184, 5,904, 6,480 | 0.40, 0.42, 0.43 |
+
+A head neither moved nor flagged already sits in the flow-path block the snap picks (35 mapped, 75 real-landscape, 1 AD, 38 linear, 32 nonlinear).
+
+**What the figure shows.**
+
+1. The nonlinear split model's heads and the real landscape's own heads have the same median (5,904 m² and 0.42 against 6,048 m² and 0.44). Both sit on the rule's line, inside the cloud of Montgomery and Dietrich's field heads.
+2. The linear split model's heads are steeper and smaller (2,448 m² at 0.90), and the AD model's more so (1,008 m² at 1.27). On the AD surface a quarter of the heads sit on 12 m slopes above 2.85.
+3. All four medians are on or above the line. That is by construction: these heads are the blocks where the rule is first met.
+4. The mapped heads have the same slopes as the real landscape's own heads (0.31 to 0.45 against 0.35 to 0.53) and less area (median 4,032 against 6,048 m²).
+
+**Not as the paste expected.**
+
+1. **The rule-made heads move.** The paste expected none to. The Addendum 24 snap takes the flow path to be the blocks that carry at least 2,000 m². Most model heads sit in blocks below that (only 1 of 320 AD heads and 46 of 436 linear heads are in a flow-path block; 92 of 98 for the real landscape, 39 of 45 for the nonlinear model). A head with such a block beside it within 15 m is pulled onto it: 73 AD heads, 277 linear, 20 real-landscape, 11 nonlinear. Every moved AD and linear head goes to a block with more area (median 288 to 6,624 m² for AD, 1,296 to 4,032 m² for linear). Without the snap the medians are: real landscape 5,112 m² and 0.46; AD 720 m² and 1.27; linear 1,296 m² and 0.99; nonlinear 5,616 m² and 0.43. So the snap doubles the linear model's median area; the order of the four sets is the same either way.
+2. **The mapped heads plot mostly below the rule's line.** Of the 64 with a slope, 44 have area × slope² below 876 m² (median 515 m²; 365 m² without the snap). Addendum 31 read the same heads at the largest-area block of the 3 × 3 around each and got a median of 894 m². The nearest block is not the largest-area one, and the reading is that sensitive to it. The label "threshold set from the mapped heads" on the line is the paste's wording; it holds for the largest-area reading, not for this one. 23 of the 64 are inside the field heads' range (805 to 2,977 m²).
+3. Three mapped heads have no slope and are not drawn. Each sits in a block with no block upslope of it (area 144 m², one block), and none has a flow-path block within 15 m. They are in the counts and not in the percentiles. The same holds for 2 of the 45 nonlinear heads.
+
+**Choices.**
+
+1. The snap is `a24_common.snap_picks`, unchanged: flow-path blocks carry at least 2,000 m²; among those within 30 m whose along-flow position puts the head beside them, the one nearest measured perpendicular to its flow is taken, if within 15 m.
+2. "Moved" means the block read is not the block the head sits in. The distance moved is from the head's 1 m cell to the center of the block read (so it can pass 15 m; the largest is 16.2 m).
+3. A head's position is its 1 m cell: the Addendum 28 head cell for a mapped head, the a35 head cell for the others (heads inside the study area).
+4. Blocks use the head rule's lattice (offset 9 rows, 7 columns) on each surface with everything outside the domain missing.
+5. The field heads and their grey range are drawn as in Addendum 31 (Table 1 of Montgomery and Dietrich; the range is area × slope² between its 5th and 95th percentiles). Only the Table 1 file was read; no layer of `md1989_fig3.gpkg` was opened.
+6. Axes follow Addendum 31: slope across, area up.
+7. The real landscape's marker is drawn larger and behind the nonlinear model's, because the two medians coincide.
+8. The unsnapped medians of the rule-made sets and the counts against 876 m² are in the text because the heads moved; they are not in the table or figure.
+9. Jobs 55431354 (28 s) and 55431481 (figure redrawn: slope axis widened to hold the AD whisker, marker sizes, caption count), 2 CPUs each, under 0.03 core-hours together (estimate 3 min, limit 6 min; then 1 min, limit 2 min).
 
 ## Appendix A. Run ids and files
 
