@@ -5,6 +5,8 @@ Run directory: `$GROUP_HOME/lemcvt_results/20261210T183455Z_a35_ttv_slope_area_h
 
 The four surfaces are those of the scorecard report's section 3.4, all at K₀ and Heimsath's D/U of 71 m: the real landscape (1 m lidar); the AD model (Addendum 25 surface `AD_f35_25`); the linear split model on its own network, pass 20; the nonlinear split model on its own network, pass 5, S_c 0.50. Neither split model's network loop had settled.
 
+**Added 10 December, 11:10 PST (paste a35-2).** New section 7: a check of the AD heads against the domain edge (Table 3), George's single-map version of the heads figure (`fig_B1_heads_map_george.png`) and his density version of the slope–area figure (`fig_A1_slope_area_density.png`). Stored results only; no solve. Figures A1 and B1 are kept as they were; the 2 × 2 map is now the supplement figure.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -133,6 +135,54 @@ The empty columns at low area are the gaps between whole numbers of 1 m² cells 
 - **The lidar's own heads score 0.48 and 0.35** under this rule, so the map shows the rule's limits as well as the models'.
 - **On the map, networks are drawn over the whole domain but heads only inside the study area.** Channels entering from outside the study area carry no head marker (3 % of the real landscape's network cells inside the study area lie below such heads; about 1 % for the models).
 - **The viewer's check compares the page with Python on the same embedded arrays.** It shows the page computes what the Python computes; it is not an independent test of the head rule.
+
+## 7. Paste a35-2: the domain edge, and George's two figures
+
+Stored results of this addendum's run only. Script `reports/v2/scripts/a35b_figs.py`; output `<run>/a35b/`.
+
+### 7.1 Are the AD heads at the domain edge?
+
+**Table 3. Heads inside the study area by their distance to the domain edge.** The distance is straight-line, from the head's 1 m cell to the nearest cell outside the domain. The last row is every cell of the study area, as the share to expect from position alone.
+
+| set | number | within 25 m of the domain edge | within 50 m | within 100 m | median distance to the edge (m) |
+|---|---|---|---|---|---|
+| AD model heads | 320 | 26 (0.08) | 40 (0.12) | 166 (0.52) | 99 |
+| Real landscape heads | 98 | 0 (0.00) | 1 (0.01) | 5 (0.05) | 208 |
+| Every cell of the study area (context) | 2,012,633 | 102,162 (0.05) | 221,411 (0.11) | 460,613 (0.23) | 226 |
+
+**Observations.**
+
+1. Half of the AD heads (166 of 320) are within 100 m of the domain edge, against 5 of the real landscape's 98 and 0.23 of the study area's cells.
+2. They are not at the edge itself. Within 50 m the AD share (0.12) is the share of all cells (0.11). The excess is between 50 and 100 m: 126 heads, 0.39 of the AD heads, in a band that holds 0.12 of the cells.
+3. The real landscape's heads avoid the edge: 1 within 50 m.
+
+**Interpretation.** The rows of AD heads follow the no-flux boundary at a nearly constant distance of 50 to 100 m inside it. That is the pattern of a rule that starts a channel at a fixed distance below a divide, where the divide is the boundary. The rows on the southern ridge and in the east (Figure B1-G) are inside the domain and are not explained by the edge; I did not test what sets them. The added context row is mine.
+
+### 7.2 Figure B1, George's version
+
+![Figure B1-G](figures/a35/fig_B1_heads_map_george.png)
+
+**Figure B1-G.** *What it shows:* The 67 mapped heads, the AD model's 320 heads and the nonlinear split model's 45 heads inside the study area. Within 50 m along the flow paths the AD model hits 12 mapped heads with 25 of its heads near one; the nonlinear split model hits 13 with 13 of its heads near one.
+
+The 2 × 2 map (Figure B1, section 4.1) is kept as the supplement figure. Its panel titles already clear the frames in the committed file (`6d1a31c`); an earlier render in which they overlapped was replaced before the first commit, so the file is not changed here.
+
+### 7.3 Figure A1, George's version
+
+![Figure A1-D](figures/a35/fig_A1_slope_area_density.png)
+
+**Figure A1-D.** *What it shows:* The grey contours are the density of the real landscape's 2,012,512 study-area cells in slope and drainage area; the lines are each model's median slope in bins of area, all on the surfaces smoothed at 2 m. Below 10⁴ m² the nonlinear split model's medians differ from the real landscape's by a median factor of 1.16, the linear split model's by 1.39 and the AD model's by 7.3.
+
+Figure A1 with the points and band (section 3.2) is kept. No number changed.
+
+**Where this version is weak.** A density of cells is dominated by the hillslopes: 98 % of the cells have less than 1,000 m² of area. Above 10⁵ m² no bin holds more than 47 cells, so the lidar's valley branch shows only in the two palest contours and its fall below the split models' lines above 2 × 10⁵ m² cannot be read from this figure. The medians of Figure A1 show it.
+
+**Choices.**
+
+1. The density is the 2D histogram of the 2 m version (0.1 decade of area by 0.05 decade of slope), contoured at 3, 10, 30, 100, 300, 1,000, 3,000, 10,000 and 30,000 cells per bin. The lowest level was added after the first render, in which nothing above 10⁵ m² showed.
+2. For drawing only, the three area bins that can hold no whole number of 1 m² cells (between 1 and 4 m²) are filled across from their neighbors, and log10(count + 1) is smoothed over 0.8 bin. The 18 cells outside the histogram's slope range are not in it.
+3. The model lines are the binned medians of Figure A1, unchanged. The head-rule line is dropped as asked.
+4. Map symbols: mapped heads black circles with a thin white edge; AD heads small red triangles; nonlinear heads green squares with a black edge, drawn over the AD heads and under the mapped heads. Heads are not split into filled and open in this version; the 50 m counts are in the caption.
+5. Jobs: 55427721 (40 s) and 55427818 (33 s, the added contour level), 2 CPUs each, 0.04 core-hours.
 
 ## Appendix A. Run ids and files
 
