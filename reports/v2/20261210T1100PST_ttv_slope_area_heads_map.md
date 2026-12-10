@@ -21,6 +21,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 13:00 PST (paste a35-8).** New section 14 (the paste says section 13; that number was taken by paste a35-7): publication versions of the two paper figures (`fig_pub_A_slope_area.png`, `fig_pub_B_field_heads.png`, `fig_pub_AB.png`; vector PDFs in the run directory), one shared style module, and a caption for each. Layout and style only; no number changed. Neither Arial nor Helvetica is installed; the figures use Liberation Sans.
 
+**Added 10 December, 13:30 PST (paste a35-9).** New section 15 (the paste says section 14; that number was taken by paste a35-8): publication versions of the head map (`fig_pub_C_heads_map.png`, a 17.8 cm version and a 2 × 2 supplement) and of the 3D landscapes with one profile (`fig_pub_D_landscapes.png`), in the shared style. Layout and style only; no number changed. On the profile the AD surface sits 6,600 to 6,900 m above the lidar, so the profile's main axis cannot be at true scale; the lowest 250 m is drawn at true scale beside it.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -443,6 +445,68 @@ I rendered each figure at final size and looked at it, in color and in grayscale
 5. Figure A's grey steps are powers of ten from 3 cells per bin; the largest smoothed count is 18,800, so four steps cover it.
 6. "Real landscape" in Figure B is the real landscape's own heads under the area × slope² rule, as in Table 6.
 7. Jobs 55436852, 55436907 and 55437024 (first render, then two redraws for label positions, density levels and whisker caps), 2 CPUs each, under 0.03 core-hours together (estimate 1 min, limit 2 min each).
+
+## 15. Paste a35-9: publication versions of the head map and the 3D landscapes
+
+Script `reports/v2/scripts/a35h_pub_map3d.py`, style `a35_pubstyle.py`; output `<run>/pub/` (`pub_map3d.json` holds every number below). Heads and networks are the stored ones of section 4; the surfaces are the section 3.4 set.
+
+![Figure C](figures/a35/fig_pub_C_heads_map.png)
+
+Figure C at 11.4 cm. The 17.8 cm version is `figures/a35/fig_pub_C_heads_map_wide.png`; the 2 × 2 supplement is below.
+
+![Figure D](figures/a35/fig_pub_D_landscapes.png)
+
+![Supplement: the four head maps](figures/a35/fig_pub_S_heads_map_2x2.png)
+
+The vector PDFs (fonts embedded, 3D panels and hillshades rasterized at 600 dpi inside them) are in `$GROUP_HOME/lemcvt_results/20261210T183455Z_a35_ttv_slope_area_heads_map/pub/` and are not committed.
+
+### 15.1 Captions
+
+**Figure C.** **The AD model places its channel heads in rows along the edge of the study area; the nonlinear split model places them in the hollows, near the mapped heads.** Channel heads in the Montgomery and Dietrich study area (dashed outline), Tennessee Valley, California, on a shaded relief of the 1 m lidar. Black circles: the 67 heads mapped on the lidar. Vermillion triangles: the 320 heads of the AD model. Green squares: the 45 heads of the nonlinear split model. Model heads are where the area × slope² rule (876 m², on 12 m blocks) is first met on each model's own surface, at K₀ and D/U = 71 m. Within 50 m along the flow paths, 12 mapped heads have an AD head and 13 have a nonlinear split head. The square marks the 400 m window of Figure D.
+
+**Figure D.** **At the field's K and D the split models build ridges and valleys of the real landscape's size; the AD model builds a single slope more than 1.6 km high.** (A to D) The same 400 m window of the lidar and of the three model surfaces, seen from the south-east at true vertical scale, colored by height above each panel's lowest point on one color scale. Relief in the window is 169 m (lidar), 114 m (linear split) and 94 m (nonlinear split). The AD surface has 1,658 m of relief in the window; its best-fit plane (gradient 2.97 m m⁻¹, descending toward azimuth 138°) has been removed, which leaves 229 m. Heights above 169 m in B take the top color. (E) Elevation along the line drawn in A (465 m). Left: all four surfaces in meters above the lowest lidar point on the line; the AD surface lies 6,600 to 6,900 m above it. Right: the lowest 250 m with no vertical exaggeration.
+
+**Supplement.** **Each surface's channel heads and network under the same head rule.** (A) the real landscape (lidar), (B) the AD model, (C) the linear split model, (D) the nonlinear split model. Symbols are the surface's heads inside the study area and lines its channel network; black circles are the 67 mapped heads. Each panel gives the number of heads and the number of mapped heads with one of them within 50 m along the flow paths.
+
+### 15.2 The numbers asked for
+
+| surface | relief in the 400 m window (m) | relief along the profile line (m) |
+|---|---|---|
+| Lidar | 169 | 58 |
+| AD | 1,658 (229 after the plane is removed) | 307 |
+| Linear split (pass 20) | 114 | 80 |
+| Nonlinear split (pass 5) | 94 | 48 |
+
+- **The plane removed from AD:** least squares over the window. Elevation falls 2.00 m per meter eastward and rises 2.20 m per meter northward: a gradient of 2.97 m/m (71.4°) descending toward azimuth 138° (south-east). The residual has 229 m of relief (40 m rms). That is 0.57 of the window, under the paste's 0.6, so it is drawn uncompressed in the same box as the others.
+- **The window:** easting 539,680 to 540,080 m, northing 4,190,598 to 4,190,998 m (EPSG:6339), as in the scorecard's Figure 6; view elevation 32°, azimuth −55°, light from the northwest at 45°, as there.
+- **The profile line:** from 539,680.5 E, 4,190,598.5 N (the window's south-west corner) to 540,079.5 E, 4,190,837.5 N (on its east edge), 465 m. On the lidar it crosses ridges at 97 and 372 m and valleys at 251 and 416 m, each standing at least 20 m from its neighbors. I chose it from all edge-to-edge lines on a 20 m grid as the one whose weakest ridge is strongest.
+- **Head map:** the study area plus 50 m is the whole domain, 1,951 by 1,812 m. At 11.4 cm the scale is 1 : 17,100 and a 3 pt symbol covers 18 m of ground.
+
+### 15.3 What does not follow the paste
+
+1. **Panel E's main axis is not at true scale.** The AD surface is 6,611 to 6,919 m above the lowest lidar point on the line. With no axis break, an axis that holds it compresses the vertical about 18 times, and the lidar and split models are a line along its foot. I kept the paste's datum and its no-break rule, and added the lowest 250 m at true scale as a second axis beside it (the paste's inset, made large enough to read). If you would sooner see the AD profile's shape, the alternative is each surface above its own lowest point on the line; that is a small change.
+2. **PyVista and batlow are not installed.** The 3D panels are matplotlib's, lit with its LightSource (checked on a dome: the light is from the northwest), and the color map is cividis.
+3. **AD's color saturates.** The shared scale ends at 169 m (the lidar's relief); the top 60 m of the AD residual takes the top color.
+4. **Figure C's key is shortened** to "AD heads (320)" and "Nonlinear split heads (45)" so the row fits 11.4 cm.
+
+### 15.4 The check at final size
+
+I rendered each figure at final size and looked at it, in color and in grayscale (`<run>/pub/*_gray.png`).
+
+- **Figure C:** the three symbols are readable and distinct at 3 pt; the muted relief stays behind them. Where an AD row runs along a ridge the triangles touch each other; that is the data. In grayscale the vermillion and the green are the same mid-grey and are told apart by shape only; the mapped heads stay black.
+- **Figure D:** the AD panel reads as one smooth trough with no ridges, at the same scale as the others. The panels share one box (234 m tall, to hold the AD residual), so there is white space above the lower surfaces. The profile line on panel A is drawn on top of the surface along its whole length. The true-scale profile reads cleanly; in grayscale the two split-model lines are a similar grey and are told apart by their labels.
+- **Supplement:** no label covers a head or the outline after I broke the corner labels into three lines. Networks are widened to 3 m so that they print as thin lines.
+- Nothing is smaller than 6 pt.
+
+**Choices.**
+
+1. This is numbered section 15 because section 14 already existed.
+2. Hillshade: light from five directions (azimuths 225°, 270°, 315°, 360°, 45°; weights 1, 1.5, 2, 1.5, 1; altitude 60°), stretched between its 0.5th and 99.5th percentiles onto greys 0.62 to 0.98. A first try with four directions at 45° left the south-east-facing slopes flat dark.
+3. Symbol sizes in Figure C: mapped heads 3.0 pt, nonlinear squares 2.8 pt, AD triangles 2.6 pt; the same in the 17.8 cm version.
+4. Supplement: the real landscape's heads are dark grey diamonds; every panel also carries the mapped heads; scale bar and north arrow in panel A only.
+5. The corner counts in the supplement are heads inside the study area and mapped heads hit at 50 m (Table 2).
+6. Figure D: a 100 m bar on panel A; one horizontal color bar under the row; panel B's label has the paste's wording with the residual relief added.
+7. Jobs 55438224 (2 min 13 s), 55438545 (2 min), 55438746 (1 min 46 s, Figure D only) and 55439158 (maps only), 2 CPUs each, about 0.25 core-hours together (first estimate 8 min, limit 16 min; the redraws were estimated from the first run).
 
 ## Appendix A. Run ids and files
 
