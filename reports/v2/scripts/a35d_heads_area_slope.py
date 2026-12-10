@@ -33,6 +33,7 @@ from a35_compute import surfaces  # noqa: E402
 from a23_common import dump, json_ready, load_json, slurm_record  # noqa: E402
 
 FIG = "fig_S_heads_area_slope.png"
+FIG_MD = "fig_S_heads_area_slope_md_density.png"
 S_FLAT = 0.005                       # as a31_fig4: a slope under this is a flat of the filled 12 m surface and is drawn at the panel edge
 SETS = (("mapped", "LID", "Mapped heads, on the lidar"), ("LID", "LID", "Real landscape's own heads (the rule on the lidar), on the lidar"), ("AD", "AD", "AD model heads, on the AD surface"),
         ("LS71", "LS71", "Linear split model heads, on its surface"), ("NL71", "NL71", "Nonlinear split model heads, on its surface"))
@@ -167,12 +168,77 @@ def figure() -> str:
     return what
 
 
+def figure_md() -> str:
+    """The user's request of 10 December after a35-5: the field heads alone as a density map, the medians of the rule-made sets on
+    top, no mapped heads. Density: a Gaussian kernel estimate (Scott's rule) of the 63 Table 1 heads in log10 slope, log10 area;
+    filled contours enclose 25, 50, 75 and 95 % of the estimated density."""
+    from a27_common import table1
+    from scipy.stats import gaussian_kde
+    rec = load_json(out_path("a35d", "heads_12m.json"))
+    C, sets = rec["C_star"], rec["sets"]
+    t1 = table1()
+    x_lo, x_hi, y_lo, y_hi = 0.1, 4.0, 300.0, 1.0e5
+    gx, gy = np.linspace(np.log10(x_lo), np.log10(x_hi), 300), np.linspace(np.log10(y_lo), np.log10(y_hi), 300)
+    kde = gaussian_kde(np.vstack([np.log10(t1["tan"]), np.log10(t1["A"])]))
+    X, Y = np.meshgrid(gx, gy)
+    D = kde(np.vstack([X.ravel(), Y.ravel()])).reshape(X.shape)
+    v = np.sort(D.ravel())[::-1]
+    cum = np.cumsum(v) / v.sum()
+    fr = (0.95, 0.75, 0.50, 0.25)
+    lev = [float(v[np.searchsorted(cum, f)]) for f in fr] + [float(v[0]) * 1.001]
+    inside = float(v.sum() * (gx[1] - gx[0]) * (gy[1] - gy[0]))
+    plt.rcParams.update({"font.size": 10, "axes.titlesize": 11.5, "axes.labelsize": 10.5, "legend.fontsize": 8.5})
+    fig, ax = plt.subplots(figsize=(8.2, 6.4))
+    cf = ax.contourf(10 ** X, 10 ** Y, D, levels=lev, colors=["0.90", "0.80", "0.68", "0.55"], zorder=1)
+    ax.scatter(t1["tan"], t1["A"], s=9, color="0.25", edgecolors="none", zorder=2, label=f"Montgomery and Dietrich field heads ({t1['A'].size}), their Table 1")
+    xs = np.geomspace(x_lo, x_hi, 100)
+    ax.plot(xs, C / xs ** 2, color="k", lw=1.2, ls="--", zorder=3, label=f"head rule (area × slope² = {C:,.0f} m²)")
+    mt = (float(np.median(t1["A"])), float(np.median(t1["tan"])))
+    for k in ORDER:
+        r = sets[k]
+        (a25, a50, a75), (s25, s50, s75) = r["area_q"], r["slope_q"]
+        ax.errorbar(s50, a50, xerr=[[s50 - s25], [s75 - s50]], yerr=[[a50 - a25], [a75 - a50]], marker=MARK[k], ms=14 if k == "LID" else 10, mfc=COL[k], mec="w", mew=1.2, ecolor=COL[k], elinewidth=1.9, capsize=3.5, ls="none",
+                    zorder=7 if k == "LID" else 8, label=f"{LABEL[k]} ({r['n']}): median, 25th to 75th")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(x_lo, x_hi)
+    ax.set_ylim(y_lo, y_hi)
+    ax.set_xlabel("slope (m/m)")
+    ax.set_ylabel("drainage area (m²)")
+    for s_ in ("top", "right"):
+        ax.spines[s_].set_visible(False)
+    ax.legend(loc="lower left", frameon=False)
+    cb = fig.colorbar(cf, ax=ax, pad=0.02, fraction=0.045, ticks=lev[:4])
+    cb.ax.set_yticklabels([f"{int(f * 100)} %" for f in fr])
+    cb.set_label("share of the field heads' density enclosed")
+    ax.set_title("Do each model's channel heads plot where Montgomery and Dietrich's field heads do?", pad=10)
+    what = (f"Drainage area against slope at channel heads. Grey: the density of Montgomery and Dietrich's {t1['A'].size} field heads (median {mt[0]:,.0f} m² and {mt[1]:.2f}), with the heads as dots. "
+            "Markers with whiskers: the median and 25th to 75th percentile of each set of heads made by the head rule, read on the 12 m blocks of its own surface ("
+            + "; ".join(f"{LABEL[k].replace(' heads', '')} {sets[k]['area_q'][1]:,.0f} m² and {sets[k]['slope_q'][1]:.2f}" for k in ORDER) + f"). Dashed: area × slope² = {C:,.0f} m².")
+    fig.tight_layout()
+    fig.text(0.01, -0.005, f"What it shows: {what}", ha="left", va="top", fontsize=8.5, wrap=True, transform=fig.transFigure)
+    fig.savefig(os.path.join(FIG_DIR, FIG_MD), dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    pt = np.log10(np.array([[sets[k]["slope_q"][1] for k in ORDER], [sets[k]["area_q"][1] for k in ORDER]]))
+    dens = kde(pt)
+    encl = {k: float(cum[min(np.searchsorted(-v, -d), v.size - 1)]) for k, d in zip(ORDER, dens, strict=True)}       # share of density enclosed by the contour through each median
+    q1 = {"area_q": quart(t1["A"]), "slope_q": quart(t1["tan"])}
+    dump({FIG_MD: what, "table1": q1, "kde_factor": float(kde.factor), "density_inside_panel": inside, "median_on_contour_enclosing": encl}, out_path("a35d", "caption_md.json"))
+    print(FIG_MD, "|", what, flush=True)
+    print("Table 1 quartiles", q1, "kde factor", kde.factor, "density inside the panel", inside, "contour through each median encloses", encl, flush=True)
+    return what
+
+
 def main() -> None:
     slurm_record(os.path.dirname(out_path("a35d", "x")))
     print("ESTIMATE a35d_heads_area_slope: loading four stored surfaces, four 12 m block fills and routings (seconds each, as in a35_compute), five snaps and one figure: about 3 min on 2 CPUs.", flush=True)
-    if "--fig-only" not in sys.argv:
+    if "--fig-only" not in sys.argv and "--md-only" not in sys.argv:
         compute()
+    if "--md-only" in sys.argv:
+        figure_md()
+        return
     figure()
+    figure_md()
 
 
 if __name__ == "__main__":

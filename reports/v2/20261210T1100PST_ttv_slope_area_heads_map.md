@@ -11,6 +11,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 12:00 PST (paste a35-5).** New section 9: every head read at the head rule's own 12 m scale and drawn as area against slope (`fig_S_heads_area_slope.png`, Table 5). Stored surfaces only; no solve. Two things differ from what the paste expected: the rule-made heads do move under the snap, and the mapped heads read this way plot mostly below the rule's line.
 
+**Added 10 December, 12:10 PST (Steve's request after a35-5).** New section 10: the same figure with Montgomery and Dietrich's field heads as a density map, the medians of the rule-made heads on top, and our mapped heads taken out (`fig_S_heads_area_slope_md_density.png`). No new reading; the Figure S version is kept.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -274,6 +276,26 @@ A head neither moved nor flagged already sits in the flow-path block the snap pi
 7. The real landscape's marker is drawn larger and behind the nonlinear model's, because the two medians coincide.
 8. The unsnapped medians of the rule-made sets and the counts against 876 m² are in the text because the heads moved; they are not in the table or figure.
 9. Jobs 55431354 (28 s) and 55431481 (figure redrawn: slope axis widened to hold the AD whisker, marker sizes, caption count), 2 CPUs each, under 0.03 core-hours together (estimate 3 min, limit 6 min; then 1 min, limit 2 min).
+
+## 10. The field heads as the comparison
+
+Steve asked for the comparison to be Montgomery and Dietrich's field heads alone, as a density map, with each model's median on top and our mapped heads removed, because their Table 1 gives more reliable numbers in area–slope space. Same script (`figure_md`), same stored readings as section 9 (Table 5); nothing was read again.
+
+![Figure S-MD](figures/a35/fig_S_heads_area_slope_md_density.png)
+
+The 63 field heads have median area 7,400 m² (4,800 to 10,350) and median slope 0.47 (0.41 to 0.58).
+
+1. The nonlinear split model's median (5,904 m², 0.42) and the real landscape's own (6,048 m², 0.44) are in the dense middle of the field heads: the density contour through each encloses 36 % and 27 % of the field heads' density.
+2. The linear split model's median (2,448 m², 0.90) is at the edge of the field heads: its contour encloses 94 %.
+3. The AD model's median (1,008 m², 1.27) is outside them: its contour encloses 99.8 %.
+
+**Choices.**
+
+1. Density: a Gaussian kernel estimate of the 63 heads in log slope and log area (Scott's rule, factor 0.50). The grey steps enclose 25, 50, 75 and 95 % of the estimated density. With 63 points the outer contour's shape is set by a few heads; the heads are drawn as dots so this can be seen.
+2. The real landscape's own heads (the rule on the lidar) are kept as the control; they are not mapped heads. The head-rule line is kept, with the label changed to its value, since the mapped heads are no longer on the figure.
+3. The medians are the snapped readings of Table 5. Section 9 gives the unsnapped ones; the linear model's unsnapped median (1,296 m², 0.99) is further from the field heads.
+4. Axis limits are fixed (slope 0.1 to 4, area 300 to 10⁵ m²); all of the estimated density is inside them.
+5. Job 55432923, 2 CPUs, under 0.02 core-hours (estimate 1 min, limit 2 min).
 
 ## Appendix A. Run ids and files
 
