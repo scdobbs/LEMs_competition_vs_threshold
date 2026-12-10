@@ -17,6 +17,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 12:35 PST (Steve's request after a35-6).** New section 12: Figure A1-H with Montgomery and Dietrich's Table 1 field heads in place of the mapped heads (`fig_A1_slope_area_heads_md.png`). Nothing else on the figure changed; no new reading.
 
+**Added 10 December, 12:50 PST (paste a35-7).** New section 13 (the paste says section 12; that number was taken by the field-heads version an hour earlier): the slope–area figure with every element read on the head rule's 12 m blocks (`fig_A1_slope_area_12m.png`, Table 7). Stored surfaces only; no solve. A check, not yet a paper figure. Every earlier figure is kept.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -357,6 +359,46 @@ Steve asked for a version of `fig_A1_slope_area_heads.png` with Montgomery and D
 1. The model markers were left as in Figure A1-H, since the request was to change the heads only. Putting the 12 m-block medians of Table 6 on this figure instead would be a one-line change.
 2. Only the Table 1 file was read; no layer of `md1989_fig3.gpkg` was opened.
 3. Job 55435030, 2 CPUs, under 0.02 core-hours (estimate 1 min, limit 2 min).
+
+## 13. Paste a35-7: the slope–area figure at the head rule's 12 m scale
+
+Script `reports/v2/scripts/a35f_sa_12m.py`; output `<run>/a35f/`. On each of the four surfaces the head rule's 12 m blocks were built with its own code and reproduce the stored head statistic exactly. Every block whose center is inside the study area was read: 13,975 blocks per surface. A block with no block upslope of it has no slope under the rule and is dropped: 2,963 on the lidar, 417 on the AD surface, 3,178 and 2,308 on the linear and nonlinear split surfaces. Every block of 144 m² is among them, so the smallest area on the figure is 288 m².
+
+![Figure A1, 12 m](figures/a35/fig_A1_slope_area_12m.png)
+
+**Table 7. Table 1's numbers for the 12 m version beside the 2 m version.** The median, over bins present on both the model and the lidar, of |log10(model median slope) − log10(lidar median slope)|; the same difference as a factor in parentheses.
+
+| model | 12 m blocks: bins below 10⁴ m² | bins at or above 10⁴ m² | bins where the model's median is above the lidar's | 2 m version (Table 1): bins below 10⁴ m² | bins at or above 10⁴ m² | bins where the model's median is above the lidar's |
+|---|---|---|---|---|---|---|
+| AD model | 0.784 (6.09 ×), 15 bins | 1.256 (18.0 ×), 8 bins | 23 of 23 | 0.862 (7.28 ×), 37 bins | 1.483 (30.4 ×), 18 bins | 55 of 55 |
+| Linear split model | 0.241 (1.74 ×), 15 bins | 0.086 (1.22 ×), 16 bins | 20 of 31 | 0.142 (1.39 ×), 37 bins | 0.099 (1.26 ×), 20 bins | 45 of 57 |
+| Nonlinear split model | 0.058 (1.14 ×), 15 bins | 0.138 (1.37 ×), 16 bins | 15 of 31 | 0.064 (1.16 ×), 37 bins | 0.097 (1.25 ×), 21 bins | 25 of 58 |
+
+**What it shows.**
+
+1. The readings of section 3 hold at 12 m. Below 10⁴ m² the nonlinear split model stays within 1.14 × of the lidar and the linear one is 1.74 × off (SA-1's comparison, same direction, wider gap). The AD model is above the lidar in every shared bin (SA-2's comparison).
+2. The lidar's median slope is nearly flat at 12 m: 0.34 at 288 m², 0.38 near 560 m², 0.31 at 9,000 m². The linear split model instead climbs to 0.88 near 2,200 m² before it comes down; that hump is its 1.74 ×.
+3. Above 10⁴ m² the nonlinear model reads worse than at 2 m (1.37 × against 1.25 ×). Between 2 × 10⁴ and 7 × 10⁴ m² the lidar's line is made of 26 to 99 blocks a bin and jumps (0.22 to 0.33); both split models run below it there.
+4. The field heads sit above the lidar's median slope at their areas, on and above the head-rule line. The real landscape's own heads and the nonlinear model's heads sit among them, at the point where the nonlinear model's line meets the rule line.
+5. The linear model's heads (1,296 m², 0.99) sit above that model's own median line (0.72 at that area): its rule-made heads are on the steepest of its small-area blocks. The AD model's heads under both rules lie on the AD line.
+6. From about 10⁴ m² up, both split models' lines run along the head-rule line.
+
+**Where this is weak.**
+
+1. With blocks, areas are whole multiples of 144 m². Below 10⁴ m² there are 15 bins where the 2 m version has 37, and the lowest ones hold one or two possible areas each.
+2. The grey density is a smoothed estimate. Its small island near 3 × 10⁵ m² and its lower lobe are drawn from few blocks; the black line is the measured thing.
+3. About a fifth of the lidar's blocks (the ones with nothing upslope) are not in the figure. They are the crests.
+
+**Choices.**
+
+1. This is numbered section 13 because section 12 already existed.
+2. A block is inside the study area if its center cell is inside the study area and the domain.
+3. Bins are the 0.1-decade bins of section 3, kept if they hold at least 20 blocks (the paste's value). A line is broken only across a bin that could hold a block area and was dropped; bins that no multiple of 144 m² can fall in are bridged. A lone bin is drawn as a dot.
+4. The lidar's density is a Gaussian kernel estimate (Scott's rule) in log area and log slope; the grey steps enclose 25, 50, 75 and 95 % of it. Nothing is drawn below 250 m², the lower edge of the bin holding 288 m².
+5. The caption says 144 m² as asked, and adds that such a block has no slope.
+6. Head markers are Table 6's readings, unchanged. The control row of Table 6 (the real landscape under the Péclet rule) is not drawn, as the paste lists five sets.
+7. The legend is below the panel because eleven entries do not fit inside it.
+8. Jobs 55436190 (36 s) and 55436249 (figure redrawn for the 250 m² mask and the caption), 2 CPUs each, under 0.04 core-hours together (estimate 3 min, limit 6 min; then 1 min, limit 2 min).
 
 ## Appendix A. Run ids and files
 
