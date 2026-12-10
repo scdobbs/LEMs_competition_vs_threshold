@@ -37,6 +37,7 @@ from a35b_figs import LEVELS, SMOOTH_BINS  # noqa: E402
 from a23_common import dump, fill_and_route, gaussian_smooth_nan, json_ready, load_json, slurm_record  # noqa: E402
 
 FIG = "fig_A1_slope_area_heads.png"
+FIG_MD = "fig_A1_slope_area_heads_md.png"
 SETS = (("mapped", "LID", "Mapped heads (67), on the lidar"), ("AD", "AD", "AD model heads, on the AD surface"), ("LS71", "LS71", "Linear split model heads, on its surface"),
         ("NL71", "NL71", "Nonlinear split model heads, on its surface"), ("LID", "LID", "Real landscape's own heads (the rule on the lidar), on the lidar; not drawn"))
 MARK = {"AD": "o", "LS71": "s", "NL71": "D"}
@@ -84,7 +85,8 @@ def compute() -> None:
     print("\n".join(md), flush=True)
 
 
-def figure() -> str:
+def figure(field: bool = False) -> str:
+    """field=True (10 December, after a35-6): Montgomery and Dietrich's Table 1 field heads in place of the mapped heads."""
     from matplotlib.colors import BoundaryNorm
     from scipy.ndimage import gaussian_filter
     sa = load_json(out_path("sa", "sa.json"))
@@ -119,9 +121,16 @@ def figure() -> str:
             ra, rm, _l, _h = xy(run)
             ax.plot(ra, rm, color=COL[k], lw=2.0, marker="o" if len(run) == 1 else None, ms=3, zorder=4, label=f"{SHORT[k]}, median" if first else None)
             first = False
-    a, s = P["mapped_area"], P["mapped_slope"]
-    ok = np.isfinite(a) & np.isfinite(s) & (s > 0)
-    ax.plot(a[ok], s[ok], ls="none", marker="o", ms=3.6, mfc="k", mec="w", mew=0.4, zorder=6, label=f"mapped heads ({int(ok.sum())})")
+    if field:
+        from a27_common import table1
+        t1 = table1()
+        a, s = t1["A"], t1["tan"]
+        ok = np.ones(a.size, dtype=bool)
+        ax.plot(a, s, ls="none", marker="o", ms=3.6, mfc="k", mec="w", mew=0.4, zorder=6, label=f"Montgomery and Dietrich field heads ({a.size}), their Table 1")
+    else:
+        a, s = P["mapped_area"], P["mapped_slope"]
+        ok = np.isfinite(a) & np.isfinite(s) & (s > 0)
+        ax.plot(a[ok], s[ok], ls="none", marker="o", ms=3.6, mfc="k", mec="w", mew=0.4, zorder=6, label=f"mapped heads ({int(ok.sum())})")
     for k in ORDER[1:]:
         r = rec[k]
         ax.errorbar(r["area_median_m2"], r["slope_median"], xerr=[[r["area_median_m2"] - r["area_q25_m2"]], [r["area_q75_m2"] - r["area_median_m2"]]],
@@ -140,23 +149,28 @@ def figure() -> str:
     ax.legend(loc="lower left", frameon=False, ncol=1)
     cb = fig.colorbar(cf, ax=ax, pad=0.02, fraction=0.045)
     cb.set_label("real landscape: cells per bin")
-    ax.set_title("Where do the mapped heads and each model's heads sit on the slope–area relation?", pad=10)
-    m = rec["mapped"]
-    what = (f"On the surfaces smoothed at 2 m: the real landscape's cells (grey) and median slope (black line), each model's median slope (colored lines), the mapped heads (black points; median area {m['area_median_m2']:,.0f} m², "
+    ax.set_title("Where do the field heads and each model's heads sit on the slope–area relation?" if field else "Where do the mapped heads and each model's heads sit on the slope–area relation?", pad=10)
+    m = {"area_median_m2": float(np.median(a)), "slope_median": float(np.median(s))} if field else rec["mapped"]
+    pts = "Montgomery and Dietrich's field heads at their measured source area and local slope" if field else "the mapped heads"
+    what = (f"On the surfaces smoothed at 2 m: the real landscape's cells (grey) and median slope (black line), each model's median slope (colored lines), {pts} (black points; median area {m['area_median_m2']:,.0f} m², "
             f"median slope {m['slope_median']:.2f}), and the median area and slope of each model's own heads with the 25th to 75th percentile (AD {rec['AD']['area_median_m2']:,.0f} m² and {rec['AD']['slope_median']:.2f}; "
             f"linear split {rec['LS71']['area_median_m2']:,.0f} m² and {rec['LS71']['slope_median']:.2f}; nonlinear split {rec['NL71']['area_median_m2']:,.0f} m² and {rec['NL71']['slope_median']:.2f}).")
     fig.tight_layout()
     fig.text(0.01, -0.005, f"What it shows: {what}", ha="left", va="top", fontsize=8.5, wrap=True, transform=fig.transFigure)
-    fig.savefig(os.path.join(FIG_DIR, FIG), dpi=200, bbox_inches="tight", facecolor="white")
+    name = FIG_MD if field else FIG
+    fig.savefig(os.path.join(FIG_DIR, name), dpi=200, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    dump({FIG: what}, out_path("a35c", "caption.json"))
-    print(FIG, "|", what, flush=True)
+    dump({name: what}, out_path("a35c", "caption_md.json" if field else "caption.json"))
+    print(name, "|", what, flush=True)
     return what
 
 
 def main() -> None:
     slurm_record(os.path.dirname(out_path("a35c", "x")))
     print("ESTIMATE a35c_heads_sa: smoothing, fill and D8 on four 5.4 million cell grids (about 40 s each, as in a35_compute) and one figure: about 4 min on 2 CPUs.", flush=True)
+    if "--md-only" in sys.argv:
+        figure(field=True)
+        return
     if "--fig-only" not in sys.argv:
         compute()
     figure()

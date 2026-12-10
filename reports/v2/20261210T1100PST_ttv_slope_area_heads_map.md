@@ -15,6 +15,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 12:25 PST (paste a35-6).** New section 11: the rule-made heads read without the snap, and the AD model's heads under both head rules, on the field heads' density (`fig_S_heads_md_density_final.png` for the paper, `fig_S_heads_md_snap_compare.png` for the supplement, Table 6). Stored surfaces only; no solve.
 
+**Added 10 December, 12:35 PST (Steve's request after a35-6).** New section 12: Figure A1-H with Montgomery and Dietrich's Table 1 field heads in place of the mapped heads (`fig_A1_slope_area_heads_md.png`). Nothing else on the figure changed; no new reading.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -338,6 +340,23 @@ The snap matters for the linear split model only: its median goes from 2,448 m²
 5. The supplement's left panel is section 10's figure without that line. The legend is at the upper right in both figures.
 6. Shares above 99.9 % are written that way, not as 100 %.
 7. Jobs 55434439 (26 s) and 55434691 (rerun for the axis and the legend), 2 CPUs each, under 0.04 core-hours together (estimate 4 min, limit 8 min; then 1 min, limit 2 min).
+
+## 12. The slope–area figure with the field heads
+
+Steve asked for a version of `fig_A1_slope_area_heads.png` with Montgomery and Dietrich's Table 1 heads in place of our mapped heads. Script `a35c_heads_sa.py` (`figure(field=True)`); only the black points changed.
+
+![Figure A1-H, field heads](figures/a35/fig_A1_slope_area_heads_md.png)
+
+1. The 63 field heads (median 7,400 m² and 0.47) sit above the real landscape's median slope at their area, along the upper edge of the lidar's cells, where the slope–area curve has turned down.
+2. The two split models' median lines pass through the lower part of the field heads between about 3,000 and 15,000 m². The AD model's line is ten times steeper there.
+
+**Where this is weak.** The black points and the model markers are not read the same way. A field head is plotted at its source area and local valley slope as measured in the field. A model marker is still section 8's reading: the 1 m cell of each head on the 2 m-smoothed surface, whose area is not a source area (medians 64 to 118 m²). So the distance between the markers and the field heads on this figure is mostly the difference in reading. The like-for-like comparison is section 11 (Table 6), where the model heads are read on 12 m blocks.
+
+**Choices.**
+
+1. The model markers were left as in Figure A1-H, since the request was to change the heads only. Putting the 12 m-block medians of Table 6 on this figure instead would be a one-line change.
+2. Only the Table 1 file was read; no layer of `md1989_fig3.gpkg` was opened.
+3. Job 55435030, 2 CPUs, under 0.02 core-hours (estimate 1 min, limit 2 min).
 
 ## Appendix A. Run ids and files
 
