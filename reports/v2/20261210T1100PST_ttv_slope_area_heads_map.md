@@ -23,6 +23,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 13:30 PST (paste a35-9).** New section 15 (the paste says section 14; that number was taken by paste a35-8): publication versions of the head map (`fig_pub_C_heads_map.png`, a 17.8 cm version and a 2 × 2 supplement) and of the 3D landscapes with one profile (`fig_pub_D_landscapes.png`), in the shared style. Layout and style only; no number changed. On the profile the AD surface sits 6,600 to 6,900 m above the lidar, so the profile's main axis cannot be at true scale; the lowest 250 m is drawn at true scale beside it.
 
+**Added 10 December, 13:50 PST (paste a35-10).** New section 16: Figure D redrawn with the scorecard's terrain colors, each panel on its own elevation range with its own color bar, and the AD surface as it is (no plane removed, height compressed 6.9× to fit). Panel E is unchanged. The earlier version is kept as `fig_pub_D_landscapes_detrended.png`. Layout and style only; no number changed.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -507,6 +509,39 @@ I rendered each figure at final size and looked at it, in color and in grayscale
 5. The corner counts in the supplement are heads inside the study area and mapped heads hit at 50 m (Table 2).
 6. Figure D: a 100 m bar on panel A; one horizontal color bar under the row; panel B's label has the paste's wording with the residual relief added.
 7. Jobs 55438224 (2 min 13 s), 55438545 (2 min), 55438746 (1 min 46 s, Figure D only) and 55439158 (maps only), 2 CPUs each, about 0.25 core-hours together (first estimate 8 min, limit 16 min; the redraws were estimated from the first run).
+
+## 16. Paste a35-10: Figure D in terrain colors, AD without detrending
+
+Script `a35h_pub_map3d.py` (`figure_d`, mode "terrain"; the paste a35-9 drawing is mode "detrended"). Same window, view, lighting and panel E as section 15. This replaces Figure D of section 15; that drawing is now `figures/a35/fig_pub_D_landscapes_detrended.png` and is not for the paper.
+
+![Figure D](figures/a35/fig_pub_D_landscapes.png)
+
+**Figure D.** **At the field's K and D the split models build ridges and valleys of the real landscape's size; the AD model builds a single slope more than 1.6 km high.** (A to D) The same 400 m window of the lidar and of the three model surfaces, seen from the south-east and lit from the northwest. Each panel is colored by its own elevation range (color bars in meters). The lidar and the two split models are at true vertical scale; relief in the window is 169 m (lidar), 114 m (linear split) and 94 m (nonlinear split). The AD surface has 1,658 m of relief in the window, and its height is compressed 6.9× to fit. (E) Elevation along the line drawn in A (465 m). Left: all four surfaces in meters above the lowest lidar point on the line; the AD surface lies 6,600 to 6,900 m above it. Right: the lowest 250 m with no vertical exaggeration.
+
+**The numbers asked for.** N = 6.91 (1,658 m drawn as 240 m, which is 0.6 of the window's side). Color-bar ranges:
+
+| panel | color bar, lowest to highest (m) | relief (m) |
+|---|---|---|
+| A, lidar | 84 to 253 | 169 |
+| B, AD | 6,021 to 7,679 | 1,658 |
+| C, linear split | 102 to 216 | 114 |
+| D, nonlinear split | 102 to 196 | 94 |
+
+**The check at final size.**
+
+- Color: the four panels and their color bars are readable; no tick label is cut and the compression note sits clear of the AD surface. The AD panel reads as one tilted plane crossed by color bands, with no ridges or valleys.
+- **Grayscale: elevation cannot be read from the terrain colors.** The map is not ordered in lightness: its middle (yellow) prints lightest and both ends print darker, so in gray a valley floor and a ridge top can have the same tone. The shapes still read from the shading, and the color bars give the ranges, but the color itself carries nothing in a grayscale print. The detrended version (cividis) does not have this problem.
+- Panel E is as in section 15.
+
+**Choices.**
+
+1. Color map: matplotlib's `terrain`, as in `a34c_figs.py`, blended with the hillshade in the same way (soft blend). The color bars show the unblended colors.
+2. AD's lighting is computed on the compressed surface, as in the scorecard figures, so the shading matches the shape drawn.
+3. All four panels still share one box (now 245 m tall, to hold the compressed AD surface), so the three true-scale panels are at the same scale as each other.
+4. The 3D panels are about 14 % smaller than in section 15, to make room for a color bar beside each. The figure's size (17.8 by 13.5 cm) and panel E are the same.
+5. Each color bar is labeled at its lowest, middle and highest elevation, with "m" above it.
+6. The 3D row sits slightly lower than before, since the shared color bar under it is gone.
+7. Jobs 55440283 (3 min 41 s, both versions) and 55440575 (redraw for the color-bar labels and the note's position), 2 CPUs each, about 0.25 core-hours together (estimate 4 min, limit 8 min each).
 
 ## Appendix A. Run ids and files
 

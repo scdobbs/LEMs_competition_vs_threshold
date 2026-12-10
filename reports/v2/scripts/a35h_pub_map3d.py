@@ -32,6 +32,7 @@ import a35_pubstyle as ps  # noqa: E402
 from a35_common import FIG_DIR, MARGIN_M, ORDER, SCALE_BAR_M, out_path  # noqa: E402
 from a23_common import dump, json_ready, load_json, slurm_record  # noqa: E402
 
+Z_CAP = 0.6                          # a34c_figs.Z_CAP: the tallest a 3D panel is drawn, as a fraction of the window's side
 WINDOW = (580, 520, 400)             # a34e_one_surface.WINDOW: first row, first column on the 1 m domain lattice, side in m
 VIEW = (32.0, -55.0)                 # elevation, azimuth of the scorecard's Figure 6
 LINE = ((399.0, 0.0), (160.0, 399.0))   # the profile line in window (row, column): chosen on the lidar (two ridges, two valleys, each at least 20 m)
@@ -162,7 +163,10 @@ def line_profile(Zw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     return t * length, map_coordinates(Zw, [ra + (rb - ra) * t, ca + (cb - ca) * t], order=1)
 
 
-def figure_d(dom: dict[str, Any], Zs: dict[str, np.ndarray], pdf_dir: str) -> dict[str, Any]:
+def figure_d(dom: dict[str, Any], Zs: dict[str, np.ndarray], pdf_dir: str, mode: str = "terrain") -> dict[str, Any]:
+    """mode "terrain" (paste a35-10, the paper version): each panel in the terrain colors of the scorecard figures on its own
+    elevation range with its own color bar; AD as it is, its height compressed to Z_CAP of the window's side. mode "detrended"
+    (paste a35-9, kept, not for the paper): cividis on one shared scale, AD with its best-fit plane removed."""
     from matplotlib.colors import LightSource, Normalize
     from scipy.signal import find_peaks
     wr, wc, n = WINDOW
@@ -183,30 +187,42 @@ def figure_d(dom: dict[str, Any], Zs: dict[str, np.ndarray], pdf_dir: str) -> di
     resid = W["AD"] - (G @ co).reshape(n, n)
     plane = {"dz_dx_east": float(co[0]), "dz_dy_north": float(co[1]), "gradient_m_per_m": float(np.hypot(co[0], co[1])), "slope_deg": float(np.degrees(np.arctan(np.hypot(co[0], co[1])))),
              "downslope_azimuth_deg": float(np.degrees(np.arctan2(-co[0], -co[1])) % 360.0), "residual_relief_m": float(resid.max() - resid.min()), "residual_rms_m": float(resid.std())}
-    H = {k: (resid - resid.min() if k == "AD" else W[k] - W[k].min()) for k in ORDER}
-    shown = {k: float(H[k].max()) for k in ORDER}
     cmax = max(relief[k] for k in ("LID", "LS71", "NL71"))
-    zbox = 1.02 * max(shown.values())
-    exceeds = bool(shown["AD"] > 0.6 * n)
-    cmap = plt.get_cmap("cividis")
-    norm = Normalize(0.0, cmax)
+    terrain = mode == "terrain"
+    if terrain:
+        comp = {k: max(1.0, relief[k] / (Z_CAP * n)) for k in ORDER}          # the scorecard rule: relief above Z_CAP of the side is compressed to it
+        H = {k: (W[k] - W[k].min()) / comp[k] for k in ORDER}
+        zbox = 1.02 * Z_CAP * n
+        cmap = plt.get_cmap("terrain")
+        norms = {k: Normalize(float(W[k].min()), float(W[k].max())) for k in ORDER}
+        tint = {k: W[k] for k in ORDER}
+    else:
+        comp = {k: 1.0 for k in ORDER}
+        H = {k: (resid - resid.min() if k == "AD" else W[k] - W[k].min()) for k in ORDER}
+        zbox = 1.02 * max(float(H[k].max()) for k in ORDER)
+        cmap = plt.get_cmap("cividis")
+        norms = {k: Normalize(0.0, cmax) for k in ORDER}
+        tint = H
+    shown = {k: float(H[k].max()) for k in ORDER}
+    exceeds = bool(plane["residual_relief_m"] > 0.6 * n)
+    norm = norms["LID"]
 
     fw, fh = ps.W2, 13.5 * ps.CM
     fig = plt.figure(figsize=(fw, fh))
     X, Y = np.meshgrid(np.arange(n) + 0.5, n - (np.arange(n) + 0.5))
     pw = 0.25
-    top0, top_h = 0.535, 0.40
+    top0, top_h = (0.505 if terrain else 0.535), 0.40
     d, zl = line_profile(W["LID"])
     for i, k in enumerate(ORDER):
-        ax = fig.add_axes((i * pw, top0, pw, top_h), projection="3d", computed_zorder=False)
-        rgb = ls.shade(H[k], cmap=cmap, norm=norm, vert_exag=1.0, dx=1.0, dy=1.0, blend_mode="soft")
+        ax = fig.add_axes((i * pw, top0, 0.200 if terrain else pw, top_h), projection="3d", computed_zorder=False)
+        rgb = ls.shade(tint[k], cmap=cmap, norm=norms[k], vert_exag=1.0 / comp[k], dx=1.0, dy=1.0, blend_mode="soft")
         sf = ax.plot_surface(X, Y, H[k], facecolors=rgb[:-1, :-1], rstride=1, cstride=1, linewidth=0, antialiased=False, shade=False)
         sf.set_rasterized(True)
         sf.set_clip_on(False)
         ax.set_xlim(0, n)
         ax.set_ylim(0, n)
         ax.set_zlim(0.0, zbox)
-        ax.set_box_aspect((1.0, 1.0, zbox / n), zoom=1.0)
+        ax.set_box_aspect((1.0, 1.0, zbox / n), zoom=1.08 if terrain else 1.0)
         ax.view_init(elev=VIEW[0], azim=VIEW[1])
         ax.set_axis_off()
         if k == "LID":
@@ -220,16 +236,29 @@ def figure_d(dom: dict[str, Any], Zs: dict[str, np.ndarray], pdf_dir: str) -> di
             ax.text(350.0, -55.0, float(H[k][-1, 350]), "100 m", ha="center", va="top", fontsize=ps.PT_TICK, zorder=12)
         x0 = i * pw + 0.012
         fig.text(x0, 0.985, "ABCD"[i], fontsize=ps.PT_PANEL, fontweight="bold", ha="left", va="top")
-        if k == "AD":
+        if terrain:
+            lab = f"{NAME[k]}\nrelief {relief[k]:,.0f} m"
+            cax = fig.add_axes((i * pw + 0.204, top0 + 0.135, 0.0055, 0.135))
+            cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norms[k], cmap=cmap), cax=cax)
+            cb.outline.set_linewidth(ps.LW_AXIS)
+            lo, hi = norms[k].vmin, norms[k].vmax
+            cb.set_ticks([lo, 0.5 * (lo + hi), hi])
+            cb.ax.set_yticklabels([f"{v:,.0f}" for v in (lo, 0.5 * (lo + hi), hi)])
+            cb.ax.tick_params(labelsize=ps.PT_TICK, width=ps.LW_AXIS, length=1.6, pad=1.2)
+            cb.ax.set_title("m", fontsize=ps.PT_TICK, pad=2.0)
+            if comp[k] > 1.0:
+                fig.text(i * pw + 0.10, top0 + 0.022, f"height compressed {comp[k]:.1f}× to fit", ha="center", va="bottom", fontsize=ps.PT_LABEL)
+        elif k == "AD":
             lab = f"AD: regional slope removed;\ntrue relief {relief[k]:,.0f} m\n({shown[k]:,.0f} m after removal)"
         else:
             lab = f"{NAME[k]}\nrelief {relief[k]:,.0f} m"
         fig.text(x0 + 0.022, 0.983, lab, fontsize=ps.PT_LABEL, ha="left", va="top", linespacing=1.15)
-    cax = fig.add_axes((0.36, 0.475, 0.28, 0.011))
-    cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
-    cb.outline.set_linewidth(ps.LW_AXIS)
-    cb.set_label("Height above the panel's lowest point (m)", fontsize=ps.PT_AXIS, labelpad=1.5)
-    cb.ax.tick_params(labelsize=ps.PT_TICK, width=ps.LW_AXIS, length=2.0)
+    if not terrain:
+        cax = fig.add_axes((0.36, 0.475, 0.28, 0.011))
+        cb = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
+        cb.outline.set_linewidth(ps.LW_AXIS)
+        cb.set_label("Height above the panel's lowest point (m)", fontsize=ps.PT_AXIS, labelpad=1.5)
+        cb.ax.tick_params(labelsize=ps.PT_TICK, width=ps.LW_AXIS, length=2.0)
 
     # ---- panel E: the profile
     prof = {k: line_profile(W[k])[1] for k in ORDER}
@@ -270,18 +299,18 @@ def figure_d(dom: dict[str, Any], Zs: dict[str, np.ndarray], pdf_dir: str) -> di
     (ra, ca), (rb, cb) = LINE
     ends = [{"easting": float(dom["x0"] + wc + c_ + 0.5), "northing": float(dom["y1"] - (wr + r_ + 0.5)), "window_row": r_, "window_col": c_} for r_, c_ in ((ra, ca), (rb, cb))]
     rec = {"window": {"rows": [wr, wr + n - 1], "cols": [wc, wc + n - 1], "easting": [float(dom["x0"] + wc), float(dom["x0"] + wc + n)], "northing": [float(dom["y1"] - wr - n), float(dom["y1"] - wr)]},
-           "relief_m": relief, "relief_shown_m": shown, "color_scale_max_m": cmax, "box_height_m": zbox, "ad_plane": plane, "ad_residual_exceeds_0p6_of_window": exceeds, "view": {"elev": VIEW[0], "azim": VIEW[1]},
+           "mode": mode, "height_compression": comp, "color_bar_range_m": {k: [float(W[k].min()), float(W[k].max())] for k in ORDER}, "relief_m": relief, "relief_shown_m": shown, "color_scale_max_m": cmax, "box_height_m": zbox, "ad_plane": plane, "ad_residual_exceeds_0p6_of_window": exceeds, "view": {"elev": VIEW[0], "azim": VIEW[1]},
            "line": {"ends": ends, "length_m": float(d[-1]), "lidar_ridges_at_m": d[pk].tolist(), "lidar_valleys_at_m": d[vl].tolist(), "lowest_lidar_point_m": z0,
                     "range_above_lowest_lidar_m": {k: [float(P[k].min()), float(P[k].max())] for k in ORDER}, "relief_on_line_m": {k: float(P[k].max() - P[k].min()) for k in ORDER}},
            "main_profile_vertical_compression": float((y_top / (eh * fh)) / (d[-1] / (0.26 * fw)))}
     return {"rec": rec, "pending": files_pending}
 
 
-def finish_d(pending: tuple, labels_xy: dict[str, tuple[float, float, str, str]], pdf_dir: str) -> dict[str, str]:
+def finish_d(pending: tuple, labels_xy: dict[str, tuple[float, float, str, str]], pdf_dir: str, stem: str = "fig_pub_D_landscapes") -> dict[str, str]:
     fig, ax2, _P, _d, names = pending
     for k, (x, y, ha, va) in labels_xy.items():
         ax2.text(x, y, names[k], color=ps.COLOR[k], ha=ha, va=va, fontsize=ps.PT_LABEL)
-    files = ps.save(fig, FIG_DIR, pdf_dir, "fig_pub_D_landscapes")
+    files = ps.save(fig, FIG_DIR, pdf_dir, stem)
     plt.close(fig)
     return files
 
@@ -308,6 +337,8 @@ def main() -> None:
         print("maps", info["map"], info["C"]["size_cm"], info["C_wide"]["size_cm"], info["S"]["size_cm"], f"[{time.time() - t0:.0f} s]", flush=True)
     if "--map-only" not in sys.argv:
         Zs = surfaces(dom)
+        old_d = figure_d(dom, Zs, pdf_dir, mode="detrended")
+        info["D_detrended"] = {"files": finish_d(old_d["pending"], LABELS_E, pdf_dir, "fig_pub_D_landscapes_detrended")} | old_d["rec"]
         out = figure_d(dom, Zs, pdf_dir)
         # direct labels of the true-scale panel (positions set after looking at the render)
         info["D"] = {"files": finish_d(out["pending"], LABELS_E, pdf_dir)} | out["rec"]
