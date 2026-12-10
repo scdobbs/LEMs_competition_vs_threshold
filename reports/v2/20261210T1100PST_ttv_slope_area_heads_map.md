@@ -7,6 +7,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 11:10 PST (paste a35-2).** New section 7: a check of the AD heads against the domain edge (Table 3), George's single-map version of the heads figure (`fig_B1_heads_map_george.png`) and his density version of the slope–area figure (`fig_A1_slope_area_density.png`). Stored results only; no solve. Figures A1 and B1 are kept as they were; the 2 × 2 map is now the supplement figure.
 
+**Added 10 December, 11:25 PST (paste a35-3).** New section 8: the slope–area figure with the lidar's median line, the 67 mapped heads and each model's heads on it (`fig_A1_slope_area_heads.png`, Table 4). Stored surfaces only; no solve. The earlier versions are kept.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -183,6 +185,49 @@ Figure A1 with the points and band (section 3.2) is kept. No number changed.
 3. The model lines are the binned medians of Figure A1, unchanged. The head-rule line is dropped as asked.
 4. Map symbols: mapped heads black circles with a thin white edge; AD heads small red triangles; nonlinear heads green squares with a black edge, drawn over the AD heads and under the mapped heads. Heads are not split into filled and open in this version; the 50 m counts are in the caption.
 5. Jobs: 55427721 (40 s) and 55427818 (33 s, the added contour level), 2 CPUs each, 0.04 core-hours.
+
+## 8. Paste a35-3: the heads on the slope–area figure
+
+Script `reports/v2/scripts/a35c_heads_sa.py`; output `<run>/a35c/`. The four 2 m-smoothed surfaces were routed again to read area and slope at the head cells; the stored binned medians were reproduced exactly first.
+
+![Figure A1-H](figures/a35/fig_A1_slope_area_heads.png)
+
+**Figure A1-H.** *What it shows:* On the surfaces smoothed at 2 m: the real landscape's cells (grey) and median slope (black line), each model's median slope (colored lines), the mapped heads (black points; median area 66 m², median slope 0.40), and the median area and slope of each model's own heads with the 25th to 75th percentile (AD 64 m² and 1.36; linear split 87 m² and 1.05; nonlinear split 118 m² and 0.38).
+
+**Table 4. Drainage area and slope at the heads, each read at the head's 1 m cell on the 2 m-smoothed surface named.** The last row is added for comparison and is not on the figure.
+
+| heads | number | drainage area (m²): 25th, median, 75th | slope (m/m): 25th, median, 75th | heads with less than 100 m² of area on that surface |
+|---|---|---|---|---|
+| Mapped heads, on the lidar | 67 | 25, 66, 206 | 0.32, 0.40, 0.50 | 42 |
+| AD model heads, on the AD surface | 320 | 34, 64, 108 | 1.13, 1.36, 3.00 | 234 |
+| Linear split model heads, on its surface | 436 | 62, 87, 162 | 0.76, 1.05, 1.31 | 260 |
+| Nonlinear split model heads, on its surface | 45 | 90, 118, 156 | 0.33, 0.38, 0.44 | 17 |
+| Real landscape's own heads (the rule on the lidar), on the lidar | 98 | 48, 92, 549 | 0.32, 0.41, 0.49 | 53 |
+
+No head has a slope at or below zero, so all 67 mapped heads are drawn.
+
+**Observations.**
+
+1. The mapped heads sit in the densest part of the lidar's cells, at a median slope of 0.40 close to the lidar's median line (0.37 there). Their 1 m areas are small: the median is 66 m², and 42 of the 67 have less than 100 m².
+2. The nonlinear split model's heads have nearly the mapped heads' slopes (0.38 against 0.40; quartiles 0.33 to 0.44 against 0.32 to 0.50) at about twice the area (118 against 66 m²).
+3. The linear split model's heads are at a median slope of 1.05, 2.6 × the mapped heads', and above its own median line (0.69 at that area).
+4. The AD model's heads are at a median slope of 1.36, with a quarter of them above 3.0.
+5. The real landscape's own heads under the rule read like the mapped heads in slope (0.41) with a somewhat larger area (92 m²).
+
+**Where this is weak. Read this before using the figure.**
+
+- **The areas at the heads are not source areas.** They are the D8 area of one 1 m cell. On a 1 m grid a hollow's flow is split among several parallel threads, and a head cell holds one thread. Montgomery and Dietrich's source areas for these heads have a median near 7,400 m²; the 1 m cell median here is 66 m². The points therefore show where the head cells fall in the cloud of cells, not the area each head drains. The head rule itself works on 12 m blocks for this reason.
+- **A model's head cell is a lidar flow-line cell.** The rule places each head at the largest-area 1 m cell of its 12 m block on the lidar, and the directive asks for the value on the model's own surface. That cell need not be on the model's own flow line. This is the likely reason the linear split model's heads sit above its median line rather than on it; I did not test it.
+- **So the horizontal positions of the three model markers are weakly determined** (their quartiles overlap, 34 to 162 m²), while the vertical positions separate the models clearly.
+
+**Choices.**
+
+1. Area and slope at a head are those of its own 1 m cell, with no search window around it.
+2. Percentiles are over all of a set's heads; all had a finite area and a positive slope.
+3. Whiskers are the 25th and 75th percentiles of area and of slope separately.
+4. The lidar median line is broken where a bin was dropped, as in Figure A1; lone bins are drawn as dots.
+5. The row for the real landscape's own heads and the count of heads under 100 m² are additions to the table.
+6. Job 55428770, 2 CPUs, 3 min 12 s, 0.11 core-hours (estimate 4 min, limit 8 min).
 
 ## Appendix A. Run ids and files
 
