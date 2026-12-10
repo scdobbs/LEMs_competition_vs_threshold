@@ -25,6 +25,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 13:50 PST (paste a35-10).** New section 16: Figure D redrawn with the scorecard's terrain colors, each panel on its own elevation range with its own color bar, and the AD surface as it is (no plane removed, height compressed 6.9× to fit). Panel E is unchanged. The earlier version is kept as `fig_pub_D_landscapes_detrended.png`. Layout and style only; no number changed.
 
+**Added 10 December, 14:00 PST (Steve's request after paste a35-10).** Section 17: each surface's 3D elevation field as its own figure, at true vertical scale, nothing compressed.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -542,6 +544,38 @@ Script `a35h_pub_map3d.py` (`figure_d`, mode "terrain"; the paste a35-9 drawing 
 5. Each color bar is labeled at its lowest, middle and highest elevation, with "m" above it.
 6. The 3D row sits slightly lower than before, since the shared color bar under it is gone.
 7. Jobs 55440283 (3 min 41 s, both versions) and 55440575 (redraw for the color-bar labels and the note's position), 2 CPUs each, about 0.25 core-hours together (estimate 4 min, limit 8 min each).
+
+## 17. Each surface as its own 3D figure, nothing compressed
+
+Steve asked for each model's 3D elevation field as an individual figure with nothing compressed. Four files, one per surface, same window, view, lighting and terrain colors as Figure D (section 16). Every file is 8.7 cm wide and draws the 400 m window 6.0 cm across (about 93 m per cm), and the vertical scale equals the horizontal scale in all four, so the four are directly comparable and only the figure heights differ.
+
+| Surface | File | Elevation range (m) | Relief (m) | Relief / window side | Figure height (cm) |
+|---|---|---|---|---|---|
+| Lidar | `fig_pub_D_single_lidar.png` | 84 to 253 | 169 | 0.42 | 6.4 |
+| AD | `fig_pub_D_single_AD.png` | 6,021 to 7,679 | 1,658 | 4.14 | 19.6 |
+| Linear split | `fig_pub_D_single_linear_split.png` | 102 to 216 | 114 | 0.29 | 5.8 |
+| Nonlinear split | `fig_pub_D_single_nonlinear_split.png` | 102 to 196 | 94 | 0.24 | 5.7 |
+
+![Lidar](figures/a35/fig_pub_D_single_lidar.png)
+
+![AD](figures/a35/fig_pub_D_single_AD.png)
+
+![Linear split](figures/a35/fig_pub_D_single_linear_split.png)
+
+![Nonlinear split](figures/a35/fig_pub_D_single_nonlinear_split.png)
+
+**Caption (all four).** One surface in the 400 m window of Figure D, drawn at true vertical scale. Colors show elevation on the surface's own range (color bar); the bar on the ground is 100 m.
+
+At true scale the AD surface is a single steep face, 1,658 m of relief over 400 m, with its valleys as faint grooves; the other three have relief of 94 to 169 m.
+
+**Choices.**
+
+1. "Individual fields" read as one file per surface; "don't compress anything" read as true vertical scale (vertical exaggeration 1) for all four, with no 0.6 cap and no plane removal.
+2. One horizontal scale across the four files (window 6.0 cm corner to corner), so figure height varies with relief. The scale is set by drawing each surface alone, measuring its drawn width in pixels and correcting the zoom.
+3. Colors, lighting, view and window as in section 16; each surface on its own color range, since a shared range (84 to 7,679 m) would leave three of the four in one color.
+4. Each label carries the relief and "true vertical scale". No panel letters, since these are separate files.
+5. Earlier Figure D files are kept unchanged. PDFs and grayscale previews are in the run directory's `pub/` only; the grayscale previews were written but not looked at one by one (same color map as section 16, where elevation is not readable in grayscale).
+6. Code `a35i_pub_3d_single.py`; numbers in `pub/pub_3d_single.json`. Job 55441125 failed in 43 s (the starting zoom was 1.54 times too large, which put the AD surface outside the 26 cm measuring square; the starting zoom was corrected); job 55441288 ran in about 2 min on 2 CPUs. Total under 0.1 core-hour.
 
 ## Appendix A. Run ids and files
 
