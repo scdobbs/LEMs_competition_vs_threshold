@@ -1,0 +1,199 @@
+# Tennessee Valley: slope against area, and a map of channel heads (Addendum 35, the two paper figures)
+
+Directive `reports/directives/2026-12-10T1030PST_v2_addendum_35_ttv_slope_area_and_heads_map.md`. Branch `v2.3-tiles`. Nothing merged, nothing tagged. Stored surfaces only; no solve; no package change; no earlier addendum's file changed.
+Run directory: `$GROUP_HOME/lemcvt_results/20261210T183455Z_a35_ttv_slope_area_heads_map/`.
+
+The four surfaces are those of the scorecard report's section 3.4, all at K₀ and Heimsath's D/U of 71 m: the real landscape (1 m lidar); the AD model (Addendum 25 surface `AD_f35_25`); the linear split model on its own network, pass 20; the nonlinear split model on its own network, pass 5, S_c 0.50. Neither split model's network loop had settled.
+
+## 1. Summary
+
+- **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
+- **SA-2 holds.** The AD model's median slope is above the lidar's in all 55 shared bins, by a median factor of 7.3 below 10⁴ m² and 30 above it.
+- **HM-1 holds.** The static map and the viewer both show 98, 320, 436 and 45 heads (real landscape, AD, linear split, nonlinear split), with the hit rates and accuracies of the directive's section 0.2.
+- **The lidar check failed at 1 m**, so Figure A1 uses the surfaces smoothed at 2 m for all four, as the directive prescribes. Both versions of the lidar are in Figure A0, and both sets of table numbers are in Table 1. The readings come out the same either way.
+- The viewer is `reports/v2/figures/a35/ttv_heads_map.html`, 12.9 MB. Its own check passes in headless Chromium for the heads and the 50 m matches of all four surfaces.
+
+## 2. State check
+
+- `v2.3-tiles` was 16 commits ahead of `origin/v2.3-tiles` and 0 behind when I started (HEAD `45b668a`). The scorecard report with section 3.4 and the a34c-12 changes is in those commits. The 16 were committed under directives that said commit only; this directive ends with a push, so they go up with this report. The Addendum 2 §5 check on them is clean (appendix C).
+- Not mine and left as they were: the uncommitted change to `reports/v2/scripts/a33_figs.py`, the untracked Addenda 30 and 31 files and the untracked report drafts.
+- Table 8 of the scorecard report and the stored flow-path distance matrices of all four surfaces were reproduced exactly before anything was drawn (the script stops otherwise).
+- One wording point in the directive. HM-1 says the counts "must equal Table 8's check rows". Table 8's check rows are the solved-network heads (434 and 48). The counts of section 0.2 (436 and 45) are Table 8's main rows. I used section 0.2 and the main rows, which is what paste a34c-12 settled.
+
+## 3. Slope against area
+
+### 3.1 The check on the lidar
+
+![Figure A0](figures/a35/fig_A0_lidar_1m_and_2m.png)
+
+**Figure A0.** *What it shows:* At 1 m the real landscape's largest binned median slope (0.41) is in the lowest-area bin, so the hillslope branch does not rise. Smoothed at 2 m the median rises from 0.27 in the lowest-area bin to 0.38 near 35 m² and then falls.
+
+The rule was written into the code before the run: the lidar "rises, peaks and falls" if its largest binned median is not in the lowest-area bin and is at least 1.1 × that bin's median, and the highest-area bin's median is at most 0.5 × the peak. At 1 m the peak is the lowest-area bin (cells with no upslope neighbor, median 0.41), and the medians are flat at 0.35 to 0.36 from 2 to 150 m². The check fails. On the lidar smoothed at 2 m (Gaussian, sigma 2 m, the scorecard's gradient smoothing) the peak is 1.43 × the lowest bin and the last bin is 0.06 × the peak. The check passes. **Figures A1 and A2 use the 2 m-smoothed version of all four surfaces.**
+
+### 3.2 Figure A1
+
+![Figure A1](figures/a35/fig_A1_slope_area.png)
+
+**Figure A1.** *What it shows:* Median slope in bins of drainage area inside the study area, on the surfaces smoothed at 2 m. Below 10⁴ m² the nonlinear split model's medians differ from the real landscape's by a median factor of 1.16, the linear split model's by 1.39 and the AD model's by 7.3; above 10⁴ m² the factors are 1.25, 1.26 and 30.4.
+
+The dashed line is the head rule, S = (876 / A)^½. It meets the lidar's medians near 10⁴ m².
+
+**Observations** (2 m version; medians of 0.1-decade bins).
+
+1. Real landscape. The median slope is 0.27 at 1 m², peaks at 0.38 near 35 m², and stays between 0.21 and 0.33 from 200 m² to 7 × 10⁴ m². It falls from there to 0.024 at 10⁶ m².
+2. Nonlinear split model. It rises from 0.25 to 0.39 near 100 m², dips to 0.25 near 350 m², returns to 0.42 near 4,000 m², and then falls along the channel relation. Below 100 m² it runs under the lidar by up to 0.06.
+3. Linear split model. It rises from 0.35 to 0.73 near 70 m² (2.0 × the lidar there), drops to 0.38 near 250 m², has a second high of 0.59 near 1,400 m², and joins the nonlinear model's line above 10⁴ m².
+4. AD model. Its median is 1.1 to 2.3 below 100 m², climbs to 5.8 near 1,000 m², and stays between 3.6 and 23 above that. It never turns over.
+5. Above 10⁴ m² the two split models are nearly the same line. Both are below the lidar from 10⁴ to 10⁵ m² (lidar 0.15 to 0.30, models 0.12 to 0.26) and above it in most bins from 10⁵ m² up (lidar 0.02 to 0.11, models 0.055 to 0.11).
+
+**Table 1. One number per model: the median, over bins present on both the model and the lidar, of |log10(model median slope) − log10(lidar median slope)|.** The same difference as a factor is in parentheses.
+
+| model | 2 m version (used): bins below 10⁴ m² | bins at or above 10⁴ m² | bins where the model's median is above the lidar's | 1 m version: bins below 10⁴ m² | bins at or above 10⁴ m² | bins where the model's median is above the lidar's |
+|---|---|---|---|---|---|---|
+| AD model | 0.862 (7.28 ×), 37 bins | 1.483 (30.4 ×), 18 bins | 55 of 55 | 0.795 (6.23 ×), 37 bins | 1.679 (47.8 ×), 18 bins | 55 of 55 |
+| Linear split model | 0.142 (1.39 ×), 37 bins | 0.099 (1.26 ×), 20 bins | 45 of 57 | 0.188 (1.54 ×), 37 bins | 0.137 (1.37 ×), 20 bins | 43 of 57 |
+| Nonlinear split model | 0.064 (1.16 ×), 37 bins | 0.097 (1.25 ×), 21 bins | 25 of 58 | 0.098 (1.25 ×), 37 bins | 0.131 (1.35 ×), 21 bins | 32 of 58 |
+
+The binned values of every surface (cells, 25th percentile, median, 75th percentile, both versions) are in `<run>/figs/table.md` and `<run>/sa/sa.json`.
+
+**Interpretation.**
+
+- The split models' channels are set with K₀, which was read from the lidar's channel profiles, so agreement above 10⁴ m² is partly by construction. The two split models score the same there (1.25 × and 1.26 ×). The test is below 10⁴ m², and there the nonlinear model is closer than the linear one by about a factor of two in the table number.
+- The linear model's excess is where its hillslopes are: 1.5 to 2.0 × the lidar between 30 and 150 m². This is the same excess the scorecard measured as a hillslope gradient of 1.51 × the lidar's.
+- The nonlinear model's flat top near 0.39 to 0.42 is its slope limit showing through 2 m of smoothing (S_c 0.50).
+- Neither split model reproduces the lidar's long plateau from 200 m² to 7 × 10⁴ m². Both begin to fall along the channel relation near 5,000 m², while the lidar holds between 0.21 and 0.30 for another decade of area.
+
+### 3.3 Figure A2
+
+![Figure A2](figures/a35/fig_A2_slope_area_density.png)
+
+**Figure A2.** *What it shows:* Every cell of the study area with a positive slope on the surface smoothed at 2 m, counted in bins of 0.1 decade of area and 0.05 decade of slope; the white points are the medians of the area bins with at least 50 cells, the values drawn in the slope–area figure.
+
+The empty columns at low area are the gaps between whole numbers of 1 m² cells (there is no area between 1 and 2 m²).
+
+## 4. The map of channel heads
+
+### 4.1 Figure B1
+
+![Figure B1](figures/a35/fig_B1_heads_map.png)
+
+**Figure B1.** *What it shows:* Each surface's channel heads and network by the area × slope² rule applied to the surface itself, on the lidar's shaded relief. Within 50 m along the flow paths: real landscape 98 heads, 32 mapped heads hit of 67; AD model 320 heads, 12 mapped heads hit; linear split model 436 heads, 30 mapped heads hit; nonlinear split model 45 heads, 13 mapped heads hit.
+
+**Table 2. The counts on the map and in the viewer against Table 8 of the scorecard report (HM-1).**
+
+| surface | heads, map and viewer | Table 8 | mapped heads hit at 50 m (of 67) | Table 8 | its heads within 50 m of a mapped head | Table 8 | hit rate, accuracy |
+|---|---|---|---|---|---|---|---|
+| Real landscape | 98 | 98 | 32 | 32 | 34 | 34 | 0.48, 0.35 |
+| AD model | 320 | 320 | 12 | 12 | 25 | 25 | 0.18, 0.08 |
+| Linear split model | 436 | 436 | 30 | 30 | 59 | 59 | 0.45, 0.14 |
+| Nonlinear split model | 45 | 45 | 13 | 13 | 13 | 13 | 0.19, 0.29 |
+
+**Observations.**
+
+1. Real landscape. Its heads sit in the hollows, mostly within one or two hundred meters of a mapped head along the valley.
+2. AD model. Its heads are not scattered. Most of them line the western and northern rim of the study area and one ridge in the south, tens of meters apart, with short parallel channels below them. The interior hollows, where most mapped heads are, have few AD heads.
+3. Linear split model. Heads fill the hollows and also line the sides of the main valleys, often several to a hollow. It hits nearly as many mapped heads as the real landscape (30 against 32) with 4.4 × as many heads.
+4. Nonlinear split model. Its network looks like the real landscape's trunk and first branches, but its channels stop lower: 54 of the 67 mapped heads have no head of this model within 50 m.
+
+### 4.2 The viewer
+
+`reports/v2/figures/a35/ttv_heads_map.html`, 12,890,377 bytes (12.9 MB; limit 25 MB), self-contained.
+
+![Viewer, default view](figures/a35/viewer_default.png)
+
+![Viewer, one mapped head selected](figures/a35/viewer_pick.png)
+
+- Layers: mapped heads; one toggle for each of the four surfaces (its heads, filled within 50 m and open if not, and its network); the study area and domain outline; roads. Only the real landscape is switched on at the start.
+- Clicking a mapped head shows, for each surface, the flow-path distance to its nearest head and whether it is hit at 50 m. The table lists the 67 mapped heads with those four distances, sorts on any column, and centers the map on a clicked row.
+- Removed: the fitted AD, the D/U 38 m runs, the Addendum 24 finder layers and their controls (threshold, tolerance, variants, crossings, flow lines, valley axes), the snapped and shifted picks, the hollow axes and the profile plot.
+- The page does not carry finished heads or networks. It carries each surface's 12 m head statistic and the lidar's 1 m flow directions, and it finds the heads, traces the networks and measures the distances itself. The networks are therefore polylines drawn by the page, not rasters.
+- **The page's check passes.** In headless Chromium 120, at 1400 × 900 and at 400 × 800, the page's heads are the same cells as the Python heads for all four surfaces, the counts and 50 m matches are equal (98 / 32 / 34, 320 / 12 / 25, 436 / 30 / 59, 45 / 13 / 13), the network cell counts are equal, and the largest difference in a mapped head's distance is 0.00005 m. No console errors, no network requests. Pan, wheel zoom, the zoom buttons, the click on a head, the table sort and the row click were exercised. Headless Chromium refuses clipboard writes, so the CSV button's copy itself was not verified; the page reported the refusal as designed.
+- The page never reads or carries the M&D `channels` or `channel_heads` layers. The outline is the `study_area` polygon.
+
+## 5. The planner's expectations
+
+| expectation | held? | what was found |
+|---|---|---|
+| The lidar rises to a slope near 0.4 to 0.6 around 10³ m² and then falls | in part | It peaks at 0.38 near 35 m², not near 10³ m², holds between 0.21 and 0.33 to 7 × 10⁴ m² and then falls. At 1 m it does not rise at all. |
+| The nonlinear split model follows the lidar on the hillslopes, flattening near its critical slope | yes | Within a factor of 1.16 below 10⁴ m²; flat top at 0.39 to 0.42. It has a dip to 0.25 near 350 m² that the lidar does not have. |
+| The linear split model rises higher before turning over | yes | 0.73 near 70 m², 2.0 × the lidar there. |
+| AD sits near slope 3 with no clear turnover | in part | No turnover. The level is 1.1 to 2.3 below 100 m² and 3.6 to 23 above 1,000 m², not a constant near 3. |
+| In the valleys all three run close together | no | The two split models do (1.25 × and 1.26 × from the lidar). AD is 30 × above. |
+| The linear model fills hollows with extra heads | yes | 436 heads, 0.14 accuracy. |
+| The nonlinear model leaves many mapped heads without a nearby head | yes | 54 of 67. |
+| AD's heads scatter | no | They line the rim of the study area and one southern ridge in rows. |
+
+## 6. Where this is weak
+
+- **Figure A1 is on smoothed surfaces.** The 1 m lidar failed the check, so every surface was smoothed at 2 m before routing and slope. Smoothing changes the models too: the nonlinear model's dip near 350 m² is 0.25 on the smoothed surface and absent at 1 m (0.39 to 0.40 there). The readings do not depend on the choice (Table 1), but the shape of the curves between 200 and 2,000 m² does.
+- **The check rule's numbers (1.1 and 0.5) are mine.** The directive gave the shape, not thresholds. The 1 m lidar fails because its peak is the lowest-area bin, which no choice of the two numbers would change.
+- **The slope is a one-cell steepest descent.** On the 1 m lidar it is the largest of eight differences of a noisy surface, which biases it upward at small areas. This is the likely reason the 1 m hillslope branch is flat; I did not test it.
+- **Both split surfaces are from loops that had not settled** (linear changing 10 to 12 % of network cells a pass, nonlinear 5 %).
+- **The AD curve above 10⁵ m² rests on few cells** (51 to 500 a bin) and jumps between 5 and 23.
+- **The lidar's own heads score 0.48 and 0.35** under this rule, so the map shows the rule's limits as well as the models'.
+- **On the map, networks are drawn over the whole domain but heads only inside the study area.** Channels entering from outside the study area carry no head marker (3 % of the real landscape's network cells inside the study area lie below such heads; about 1 % for the models).
+- **The viewer's check compares the page with Python on the same embedded arrays.** It shows the page computes what the Python computes; it is not an independent test of the head rule.
+
+## Appendix A. Run ids and files
+
+- Run directory `$GROUP_HOME/lemcvt_results/20261210T183455Z_a35_ttv_slope_area_heads_map/` (11 MB): `sa/sa.json`, `sa/hist.npz`, `heads/heads.json`, `heads/heads.npz`, `figs/captions.json`, `figs/table.md`, `viewer/build.json`, `viewer/playwright.json`, `viewer/shots/`.
+- Inputs: Addendum 23 domain `20261124T173105Z_a23_ttv_domain_roads_heads_channelization`; AD surface `20261201T175636Z_a25_ttv_independent_D/fits/AD_field_surfaces.npz` (`AD_f35_25`); split surfaces and Table 8 `20261208T203543Z_a34c_ttv_K_D_scorecard/du71/`; lidar head distances `20261207T181354Z_a33_ttv_ad_heads_all_heads`; mapped head cells from the Addendum 28 field record (checksum checked).
+- Code: `reports/v2/scripts/a35_common.py`, `a35_compute.py`, `a35_figs.py`, `a35_viewer.py`, `a35_playwright_test.py`; page logic `reports/v2/viewer/a35_page.js` (with `a24_core.js` inlined unchanged).
+- Figures: `reports/v2/figures/a35/fig_A0_lidar_1m_and_2m.png`, `fig_A1_slope_area.png`, `fig_A2_slope_area_density.png`, `fig_B1_heads_map.png`, `ttv_heads_map.html`, `viewer_default.png`, `viewer_pick.png`.
+- Job scripts and logs: `$SCRATCH/lemcvt_jobs/a35/` (`JOBS.txt` has each printed estimate).
+
+## Appendix B. Slurm accounting
+
+Partition `serc`, 2 CPUs each. Total 0.35 core-hours.
+
+| job | what | state | elapsed | core-seconds | estimate, limit |
+|---|---|---|---|---|---|
+| 55425412 | `a35_compute.py` (slope–area at 1 m and 2 m, heads, distances, checks) | completed | 6 min 19 s | 758 | 15 min, 30 min |
+| 55425624 | figures, viewer, browser test | failed | 1 min 3 s | 126 | 8 min, 16 min |
+| 55425864 | the same again | failed | 56 s | 112 | 2 min, 4 min |
+| 55426018 | viewer and browser test | completed | 54 s | 108 | 1 min, 2 min |
+| 55426122 | viewer and browser test | completed | 48 s | 96 | 1 min, 2 min |
+| 55426257 | map figure only | completed | 28 s | 56 | 1 min, 2 min |
+
+The two failures were in my browser test script, not in the page or the figures. The first was a dictionary union in the summary print, which the container's Python 3.8 does not have; the results file had already been written and showed the page's check passing. The second was two faults in the test: on the 400 × 800 screen the click on a mapped head landed below the visible part of the page, and the wheel-zoom test compared against the wrong earlier scale. Each cause was found from the log before resubmitting. Jobs 55426122 and 55426257 were presentation changes (smaller head circles when zoomed out, color swatches, panel spacing of the map figure). Job 55425624 was submitted with a 20 min limit and lowered to 16 min while pending, to keep to twice the estimate.
+
+## Appendix C. Pre-push check (Addendum 2 §5)
+
+Run on every commit not on `origin/v2.3-tiles` (the 16 earlier commits and this addendum's). No file under `papers/`, no PDF, no `working-with-steve.md`, `cry_for_help.txt`, `.env` or `.netrc` is tracked. Largest file: `reports/v2/figures/a35/ttv_heads_map.html`, 12.9 MB (limit 50 MB). No match for `ghp_`, `github_pat_`, `gho_`, `BEGIN .* PRIVATE KEY`, `password=` or `token=` in the diffs.
+
+## Appendix D. Every choice made
+
+Slope against area:
+
+1. Area: D8 area on each surface's own filled 1 m grid, routed with everything outside the domain missing (`a23_common.fill_and_route`). For the lidar this gives the stored full-site area in 97.7 % of domain cells; the rest differ because the stored area was routed on the full site.
+2. Slope: the largest drop per unit distance to any of the eight neighbors on the surface as stored (not filled). A neighbor outside the domain is not used.
+3. Cells: the study area inside the domain, 2,012,633 cells. Dropped for slope not above zero: 11,790 (lidar, 1 m), 4 (each model, 1 m); 103, 7, 16 and 7 at 2 m.
+4. Bins: edges at whole tenths of log10 area. A bin's point is drawn at the middle of the bin in log area.
+5. The 10⁴ m² split: a bin counts as below if it lies wholly below 10⁴ m² (directive's value, reported here as asked).
+6. The check rule and its two numbers (section 3.1), fixed in `a35_common.py` before the run.
+7. The 2 m version: the surface is smoothed (Gaussian, sigma 2 m, missing cells carry no weight), then filled, routed and sloped in the same way. Smoothing makes small pits that the fill removes (996 lidar cells, 74 and 5 for the split models).
+8. Figure A1: the grey band and black points are broken where a bin was dropped; a model's lone bin is drawn as a small dot. Axis limits follow the data; nothing is clipped. The "head rule" label's position was set after looking at the render.
+9. Figure A0 was added because the directive asks for both lidar versions in the report when the check fails.
+10. Figure A2: a 2D histogram (0.1 decade of area by 0.05 decade of slope), one log color scale for the four panels; the slope axis spans the range holding 99.98 % of every surface's cells.
+11. SA-1 is decided by the table number for bins below 10⁴ m², as the directive words it, not by a separate count below the lidar's peak. SA-2 is decided on the bins both surfaces have.
+
+Heads map:
+
+12. Heads and scores are recomputed with the stored code paths (`a27_heads.mask_from_surface`, `a32_common.apply_min_area`, `a33_common.FlowDistance`, `a33b_hitrate.rates`) and must equal the stored distance matrices and Table 8.
+13. The nonlinear model's heads are the upper ends of its network after the minimum-area cut (983.3 m²), as in paste a34c-12.
+14. A mapped head is drawn at the 1 m cell used for the distances (the Addendum 28 head cell), not at the raw pick coordinate.
+15. "Filled" means the surface's head is within 50 m of at least one mapped head (the accuracy sense).
+16. Networks are drawn for every head of the rule in the domain; head markers only for heads inside the study area (the counted ones).
+17. Figure B1: extent is the study area's bounding box plus 50 m; head circles are black in every panel (the scorecard's orange for the nonlinear model is the mapped heads' color); networks blue; ground outside the domain is blank.
+18. HM-1 is checked against Table 8's main rows (section 2).
+
+Viewer:
+
+19. The file is at the directive's path under `figures/a35/`; its page script is `reports/v2/viewer/a35_page.js`, beside the earlier page scripts.
+20. Viewer colors differ from the paper figures (blue, purple, red, green) so that four surfaces and the orange mapped heads can be told apart when shown together.
+21. Only the real landscape is on at the start; the first view fits the study area.
+22. The 50 m distance is fixed in the page (no tolerance slider).
+23. Added beyond the list: a last table column counting the surfaces that hit each mapped head, and dashed lines from a selected head to its nearest head of each surface shown.
+24. The check's tolerance on a distance is 0.01 m; counts, head cells and network cell counts must be equal. The page rounds a distance to single precision before comparing with 50 m, as the Python does.
+25. The embedded head statistic is double precision, so the page's head decision is the Python's exactly.
+26. Two screenshots from the browser test are copied into `figures/a35/` for this report.
