@@ -19,6 +19,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 12:50 PST (paste a35-7).** New section 13 (the paste says section 12; that number was taken by the field-heads version an hour earlier): the slope–area figure with every element read on the head rule's 12 m blocks (`fig_A1_slope_area_12m.png`, Table 7). Stored surfaces only; no solve. A check, not yet a paper figure. Every earlier figure is kept.
 
+**Added 10 December, 13:00 PST (paste a35-8).** New section 14 (the paste says section 13; that number was taken by paste a35-7): publication versions of the two paper figures (`fig_pub_A_slope_area.png`, `fig_pub_B_field_heads.png`, `fig_pub_AB.png`; vector PDFs in the run directory), one shared style module, and a caption for each. Layout and style only; no number changed. Neither Arial nor Helvetica is installed; the figures use Liberation Sans.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -399,6 +401,48 @@ Script `reports/v2/scripts/a35f_sa_12m.py`; output `<run>/a35f/`. On each of the
 6. Head markers are Table 6's readings, unchanged. The control row of Table 6 (the real landscape under the Péclet rule) is not drawn, as the paste lists five sets.
 7. The legend is below the panel because eleven entries do not fit inside it.
 8. Jobs 55436190 (36 s) and 55436249 (figure redrawn for the 250 m² mask and the caption), 2 CPUs each, under 0.04 core-hours together (estimate 3 min, limit 6 min; then 1 min, limit 2 min).
+
+## 14. Paste a35-8: publication versions of the two paper figures
+
+Style module `reports/v2/scripts/a35_pubstyle.py`; figures `a35g_pub.py`; output `<run>/pub/`. Every value drawn is a stored one: Figure A from `<run>/sa/` (section 3, 2 m version), Figure B from `<run>/a35e/` (Table 6).
+
+![Figures A and B, two columns](figures/a35/fig_pub_AB.png)
+
+Single-column versions: `figures/a35/fig_pub_A_slope_area.png` and `figures/a35/fig_pub_B_field_heads.png` (8.7 cm wide; the combined one is 17.8 cm; all 600 dpi). The vector PDFs are in `$GROUP_HOME/lemcvt_results/20261210T183455Z_a35_ttv_slope_area_heads_map/pub/` and are not committed, because the repository carries no PDFs. Their fonts are embedded as TrueType (checked in the file).
+
+### 14.1 Captions
+
+**Figure A.** **The nonlinear split model reproduces the real landscape's slope–area relation from hillslopes to trunk valleys; the AD model does not.** Median slope against drainage area in 0.1-decade area bins for the 1 m lidar (black) and for the AD (vermillion), linear split (blue) and nonlinear split (green) model surfaces, all at K₀ and D/U = 71 m, inside the Montgomery and Dietrich study area (2.0 × 10⁶ cells of 1 m² per surface). Grey shading is the density of lidar cells, in steps at 3, 30, 300 and 3,000 cells per bin (0.1 decade of area by 0.05 decade of slope). Every surface was smoothed with a 2 m Gaussian before area (D8) and slope (steepest descent) were measured. Bins with fewer than 200 cells are not drawn. The bracket marks the channel range, where the split models' K was set from the lidar's channel profiles, so agreement there is partly by construction. Below 10⁴ m² the nonlinear split model's median is within a factor of 1.16 of the lidar's, the linear split model's within 1.39, and the AD model's is 7.3 times higher.
+
+**Figure B.** **Channel heads of the nonlinear split model plot where field-mapped channel heads do; those of the AD model do not, under either head rule.** Drainage area against local slope at channel heads. Grey shading encloses 50, 75 and 95 % of a kernel density estimate of the 63 field heads of Montgomery and Dietrich (their Table 1; points). Markers are medians and whiskers the 25th to 75th percentiles of the heads that a head rule places on each surface inside the study area: the real landscape (lidar; grey diamond, n = 98), the nonlinear split model (green square, n = 45), the linear split model (blue circle, n = 436) and the AD model (vermillion triangle, n = 320), all under the area × slope² rule at 876 m²; and the AD model under the Péclet rule calibrated at the mapped heads (open triangle, n = 306). Each head is read on the 12 m blocks the head rule uses: the block's drainage area and its slope over at least 10 m upslope. The field heads' values are those measured in the field.
+
+### 14.2 What was done
+
+1. **Font.** Neither Arial nor Helvetica is installed on Sherlock for this account. The figures use Liberation Sans, which is installed and has Arial's letter widths, so the layout will not shift if Arial is substituted. This departs from the paste's fallback (DejaVu Sans); changing `FONTS` in the style module switches it.
+2. **Sizes at final size.** Axis labels 7 pt, tick labels 6 pt, direct labels 6.5 pt, panel letters 8 pt bold; nothing is smaller than 6 pt. Axes 0.5 pt, data lines 1.0 pt, whiskers 0.75 pt.
+3. **Figure A, colorbar.** Dropped; the four levels are in the caption. At 8.7 cm a colorbar took a tenth of the width.
+4. **Figure A, the 200-cell rule.** It drops 16 bins: 3 of the lidar's, 8 of the AD model's, 1 of the linear and 4 of the nonlinear split model's. Eleven are above 10⁵ m². The AD model's other three are at 2.2 × 10⁴, 4.5 × 10⁴ and 7.1 × 10⁴ m²; one nonlinear bin is at 8.9 × 10³ m² (186 cells) and one lidar bin at 8.9 × 10⁴ m² (189 cells). A line runs straight across a dropped bin. The bin at 1 m² is not drawn on any surface. With the rule, the AD line ends at 2.8 × 10⁵ m² and its highest kept median is 6.4, so the slope axis ends at 8.
+5. **Figure B, slope axis.** Its ticks are labeled 0.2, 0.5, 1, 2, 5 as plain numbers. The axis spans 1.6 decades and would carry one label as powers of ten.
+6. **Figure B, key.** A small key holds the three density steps and the field-head point. Lines and markers are labeled directly in their own color.
+
+### 14.3 The check at final size
+
+I rendered each figure at final size and looked at it, in color and in grayscale (`<run>/pub/*_gray.png`).
+
+- Nothing overlaps: no label touches a line, marker, whisker or point, and the bracket label clears the AD line.
+- Every label is readable at 100 %.
+- **Grayscale: the three model colors are not distinguishable by tone.** Their gray values are 0.37 (blue), 0.44 (vermillion) and 0.48 (green). In Figure B this does not matter: the shapes and the direct labels carry it. In Figure A the lines are told apart only by their labels and positions, and where the linear and nonlinear lines cross between 2 × 10³ and 10⁴ m² they cannot be told apart in gray. Different dash patterns for the two split models would fix this; the paste did not ask for them, so they are not in.
+- The nonlinear model's square partly covers the real landscape's diamond in Figure B, because the two medians nearly coincide. Both remain visible.
+
+**Choices.**
+
+1. This is numbered section 14 because section 13 already existed.
+2. Label positions were set by hand after looking at the renders, and are the same in the single and combined versions.
+3. Figure B's limits are slope 0.13 to 5 and area 200 to 6 × 10⁴ m² (the paste's "about 0.15"; 0.13 gives the left-hand labels room).
+4. The density levels of Figure B are computed on a wider grid than the panel so the enclosed shares do not depend on the axis limits.
+5. Figure A's grey steps are powers of ten from 3 cells per bin; the largest smoothed count is 18,800, so four steps cover it.
+6. "Real landscape" in Figure B is the real landscape's own heads under the area × slope² rule, as in Table 6.
+7. Jobs 55436852, 55436907 and 55437024 (first render, then two redraws for label positions, density levels and whisker caps), 2 CPUs each, under 0.03 core-hours together (estimate 1 min, limit 2 min each).
 
 ## Appendix A. Run ids and files
 
