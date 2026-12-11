@@ -3,12 +3,15 @@
 written: rd.FillDepressions(epsilon=True) then rd.FlowAccumulation(method="Dinf"), on each grid's surface at d and on its bilinear
 d/2 surface (a36b_prep.py). Areas in m2 (cells x cell area), NaN outside the domain. A tilted-plane check runs first: on a plane
 dipping along a grid axis the area of a cell must be (its distance from the top edge in cells) x cell area.
-Outputs <run>/dinf/dx<d>_A.npy, dx<d>_Ahalf.npy, dinf.json. usage: a36b_dinf.py
+Outputs <run>/dinf/dx<d>_A.npy, dx<d>_Ahalf.npy, dinf.json. usage: a36b_dinf.py [s]
+With the argument "s" (paste a36-3) the inputs are the smoothed surfaces dx<d>_Zs.npy, dx<d>_Zshalf.npy of a36c_prep.py and the
+outputs dx<d>_As.npy, dx<d>_Ashalf.npy, dinf_s.json.
 """
 from __future__ import annotations
 
 import json
 import os
+import sys
 import time
 
 import numpy as np
@@ -35,6 +38,7 @@ def dinf_area(Z: np.ndarray, dx: float) -> np.ndarray:
 
 def main() -> None:
     t0 = time.time()
+    tag = sys.argv[1] if len(sys.argv) > 1 else ""
     # check: a plane dipping to the south (row index increasing), inside a margin of no-data cells as the domains are; flow goes
     # straight down the columns. (Without the margin richdem's array-edge cells pass no flow and every area is one cell short.)
     yy = np.full((44, 34), np.nan)
@@ -53,7 +57,7 @@ def main() -> None:
     print(f"richdem {rec['richdem']}; plane check error {err:.2e} m2", flush=True)
     for d in (8, 4, 2, 1):
         q = {}
-        for key, dx in (("Z", float(d)), ("Zhalf", d / 2.0)):
+        for key, dx in (("Z" + tag, float(d)), ("Z" + tag + "half", d / 2.0)):
             t1 = time.time()
             Z = np.load(os.path.join(RUN, f"dx{d}_{key}.npy"))
             A = dinf_area(Z, dx)
@@ -61,7 +65,7 @@ def main() -> None:
             q[key] = {"shape": list(Z.shape), "n_valid": int(np.isfinite(Z).sum()), "A_max_m2": float(np.nanmax(A)), "wall_s": time.time() - t1}
             print(f"{d} m {key}: A max {q[key]['A_max_m2']:.4g} m2; {time.time() - t1:.0f} s [{time.time() - t0:.0f} s]", flush=True)
         rec["grids"][d] = q
-    with open(os.path.join(RUN, "dinf.json"), "w") as f:
+    with open(os.path.join(RUN, f"dinf{'_' + tag if tag else ''}.json"), "w") as f:
         json.dump(rec, f, indent=1)
 
 
