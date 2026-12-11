@@ -1,0 +1,8 @@
+# Addendum 36, follow-up a36-2: a separate environment for richdem (D-infinity flow accumulation, Tarboton 1997).
+name: richdem
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - richdem
+  - numpy

@@ -3,6 +3,8 @@
 Directive `reports/directives/2026-12-11T1000PST_v2_addendum_36_ttv_published_AD_fixes.md`. Branch `v2.3-tiles`. Nothing merged, nothing tagged. No package change; no earlier addendum's file changed.
 Run directory: `$GROUP_HOME/lemcvt_results/20261211T181538Z_a36_ttv_published_AD_fixes/`.
 
+**Added 11 December, 11:30 PST (follow-up a36-2).** New section 8: Pelletier's fix (A4) rerun with D∞ areas (richdem) in the valley test and the incision coefficient, with Tables 3 to 5 and Figure 2 redrawn (`fig2_channel_cells_dinf.png`). New appendix D: every equation and quote the reader agent took from Pelletier (2010) and Hergarten (2020). The result does not change: with D∞ the ratio is 10.8, 11.0, 10.4, 9.43 (c = 0.01), the valley test labels 43 % of the 1 m cells, and 1 % of those are on the split network. No other fix was rerun; SPACE was not run. Sections 1 to 7 are as delivered.
+
 One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 0.004643 m²/yr), grids of 1, 2, 4 and 8 m. "Ratio" below is the channel steepness of the model surface divided by U/K₀, on study-area cells with A ≥ 10⁴ m². A ratio of 1 means the channels have the steepness the parameters ask for.
 
 ## 1. Summary
@@ -256,5 +258,101 @@ with D8 receivers and areas A fixed from the grid's own filled lidar, the outlet
 The first pass of job 55546798 wrote no hillslope gradient at 1 m (a median over cells that included NaN at the domain edge); job 55548919 measured it again from the stored surfaces with the scorecard's finite-cell rule. An 8 m test of the fit script (5 s) and the final figure drawing were run on the login node.
 
 Largest solve residual: 9 × 10⁻¹³ m/yr (plain AD at 1 m; relative 4 × 10⁻¹³).
+
+## 8. Follow-up a36-2: Pelletier's fix with D∞ routing
+
+**Result: the same as with D8.** The 50 % of cells labeled under D8 is not only a router artifact; D∞ labels 43 %.
+
+What was run. Contributing area by D∞ (Tarboton 1997) from **richdem 2.4.3** (`rd.FillDepressions(epsilon=True)`, then `rd.FlowAccumulation(method="Dinf")`), not hand-written, on each grid's filled surface and on its bilinear δ/2 surface. f = A_D∞(δ) ÷ the largest A_D∞(δ/2) in each 2 × 2 block; valley where f < 1.2; w = c·A^½ on valley cells and δ on hillslope cells; incision coefficient K₀ (A_D∞/w)^m; diffusion D·δ/w on valley cells.
+
+**Departure from Pelletier.** The slope in the incision term of the steady solve is still the drop to the lidar's D8 receiver, as in Part A, because the linear solve needs one receiver per cell. Only the area and the valley test are D∞. The channel steepness is measured exactly as in every other row (same cells, lidar D8 areas and receivers).
+
+**Table 3.** Table 1's columns for A4 under both routers.
+
+| run | δ = 1 m | 2 m | 4 m | 8 m | largest ÷ smallest | at 1 m: ratio ÷ plain AD's | at 1 m: largest elevation difference from plain AD (m) | relief at 1 m (m) | hillslope gradient ÷ lidar at 1 m | cells labeled channel at 1 m | F-2 | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A4 Pelletier (2010), D∞, c = 0.01 | 10.8 | 11.0 | 10.4 | 9.43 | 1.17 | 0.54 | 4,775 | 3,213 | 5.10 | 43.17 % | fails | partition |
+| A4 Pelletier (2010), D∞, c = 0.005 | 12.0 | 12.2 | 11.6 | 10.5 | 1.17 | 0.60 | 3,935 | 4,053 | 5.54 | 43.17 % | fails | partition |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.01 | 11.2 | 10.8 | 10.6 | 9.78 | 1.14 | 0.56 | 4,492 | 3,489 | 5.02 | 50.46 % | fails | partition |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.005 | 12.3 | 11.9 | 11.6 | 10.8 | 1.14 | 0.62 | 3,501 | 4,482 | 5.51 | 50.46 % | fails | partition |
+
+**Table 4.** Section 3.5's table for both routers.
+
+| run | δ (m) | cells labeled valley, share of the study area | share of the split network's cells that are labeled | share of the labeled cells on the split network | valley cells with w > δ (count, share of valley cells) | median valley w (m) |
+|---|---|---|---|---|---|---|
+| A4 Pelletier (2010), D∞, c = 0.01 | 1 | 43.17 % (868,926 of 2,012,633) | 0.68 | 0.01 | 12,840 (0.94 %) | 0.034 |
+| A4 Pelletier (2010), D∞, c = 0.01 | 2 | 30.54 % (153,291 of 501,941) | 0.66 | 0.03 | 3,546 (1.50 %) | 0.068 |
+| A4 Pelletier (2010), D∞, c = 0.01 | 4 | 26.18 % (33,004 of 126,085) | 0.63 | 0.06 | 874 (1.76 %) | 0.125 |
+| A4 Pelletier (2010), D∞, c = 0.01 | 8 | 30.54 % (9,605 of 31,453) | 0.69 | 0.11 | 134 (0.95 %) | 0.213 |
+| A4 Pelletier (2010), D∞, c = 0.005 | 1 | 43.17 % (868,926 of 2,012,633) | 0.68 | 0.01 | 8,100 (0.59 %) | 0.017 |
+| A4 Pelletier (2010), D∞, c = 0.005 | 2 | 30.54 % (153,291 of 501,941) | 0.66 | 0.03 | 1,876 (0.79 %) | 0.034 |
+| A4 Pelletier (2010), D∞, c = 0.005 | 4 | 26.18 % (33,004 of 126,085) | 0.63 | 0.06 | 257 (0.52 %) | 0.062 |
+| A4 Pelletier (2010), D∞, c = 0.005 | 8 | 30.54 % (9,605 of 31,453) | 0.69 | 0.11 | 0 (0.00 %) | 0.106 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.01 | 1 | 50.46 % (1,015,538 of 2,012,633) | 0.70 | 0.01 | 13,555 (0.86 %) | 0.017 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.01 | 2 | 42.07 % (211,146 of 501,941) | 0.79 | 0.03 | 3,992 (1.23 %) | 0.040 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.01 | 4 | 32.32 % (40,746 of 126,085) | 0.80 | 0.06 | 845 (1.37 %) | 0.080 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.01 | 8 | 30.53 % (9,603 of 31,453) | 0.81 | 0.13 | 131 (0.92 %) | 0.160 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.005 | 1 | 50.46 % (1,015,538 of 2,012,633) | 0.70 | 0.01 | 8,073 (0.51 %) | 0.009 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.005 | 2 | 42.07 % (211,146 of 501,941) | 0.79 | 0.03 | 1,973 (0.61 %) | 0.020 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.005 | 4 | 32.32 % (40,746 of 126,085) | 0.80 | 0.06 | 226 (0.37 %) | 0.040 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.005 | 8 | 30.53 % (9,603 of 31,453) | 0.81 | 0.13 | 0 (0.00 %) | 0.080 |
+
+**Table 5.** The checks of Table 2 for the same rows.
+
+| run | on the split network's cells only: 1 m | 2 m | 4 m | 8 m | cells with S ≤ 0 dropped: 1 m | 2 m | 4 m | 8 m |
+|---|---|---|---|---|---|---|---|---|
+| A4 Pelletier (2010), D∞, c = 0.01 | 11.2 | 11.6 | 11.1 | 9.88 | 708 | 262 | 99 | 42 |
+| A4 Pelletier (2010), D∞, c = 0.005 | 12.5 | 12.9 | 12.3 | 10.8 | 803 | 301 | 134 | 59 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.01 | 11.7 | 11.4 | 11.1 | 10.2 | 740 | 287 | 111 | 46 |
+| A4 Pelletier (2010), D8 (not Pelletier's router), c = 0.005 | 12.8 | 12.5 | 12.1 | 11.1 | 819 | 316 | 122 | 61 |
+
+![Figure 2, panel A redrawn. Which cells do the fixes treat as channel?](figures/a36/fig2_channel_cells_dinf.png)
+
+**Figure 2 (panel A with D∞).** *What it shows:* With D∞ areas Pelletier's valley test still labels 43 % of the cells, now as branching threads down every slope in place of D8 stripes; panels B and C are unchanged.
+
+Observations.
+
+1. **Ratio.** 10.8, 11.0, 10.4, 9.43 at c = 0.01 (D8: 11.2, 10.8, 10.6, 9.78); 12.0, 12.2, 11.6, 10.5 at c = 0.005. Variation 1.17 × from 1 to 8 m (D8 1.14 ×). F-2 fails on the second condition, as before: flat across grids, an order of magnitude too steep.
+2. **Labeled cells.** 43.2 % of the 1 m study-area cells (D8 50.5 %), 30.5 % at 2 m, 26.2 % at 4 m, 30.5 % at 8 m. Of the 1 m labeled cells 1 % are on the split network; the test finds 68 % of the network's cells (D8 70 %).
+3. **The stripes are gone, the threads are not.** In Figure 2A the labeled cells follow the lidar's fine roughness down every hillslope. On a 1 m lidar, D∞ flow gathers into threads a cell or two wide almost everywhere, and a thread's area does not halve when the grid is refined, so f stays below 1.2 along it. The median f at 1 m is 1.39, the lower quartile 0.68. This is my reading of the map; I did not test it (for example by smoothing the lidar before the test).
+4. **w > δ is still rare:** 0.94 % of the 1 m valley cells at c = 0.01 (12,840 cells), 0.59 % at c = 0.005. Median valley width at 1 m is 0.034 m (c = 0.01).
+5. **1 m surface:** relief 3,213 m and hillslope gradient 5.10 × the lidar's at c = 0.01 (D8: 3,489 m, 5.02 ×).
+
+Where this is weak.
+
+- **D∞ areas on D8 receivers.** On the measured channel cells (lidar D8 area ≥ 10⁴ m²) the D∞ area is a median 0.91 of the D8 area at 1 m, but its 5th percentile is 0.003: where the D∞ thread runs one cell to the side of the D8 line, the D8 cell carries almost no D∞ area and so almost no incision. The solve drains along the D8 line, so this mismatch, which comes from item 3 of the paste, weakens incision on part of every channel. A solve with D∞ slopes and D∞ receivers would not have it; that is not a linear one-receiver problem and was not attempted.
+- **Pelletier's own lidar example was not reproduced.** I have not checked from the paper what smoothing or pit handling precedes his test on lidar; the reader agent's extract (appendix D) does not say.
+- 72 % of the measured channel cells are labeled valley at 1 m; the other 28 % are treated as hillslope cells (w = δ).
+
+Cost and jobs: 55551060 (failed after 1:54 on an unset shell variable in my job script, after building the richdem environment), 55551419 (stopped after 0:32 at my own plane check, which wrongly used a plane reaching the array edge, where richdem passes no flow; inside a no-data margin, as the domains are, richdem is exact on a plane and a valley), 55551829 (completed, 6:11, 2 CPUs). Together 0.29 core-hours against the guard of 10. The tables and the figure were made on the login node (seconds). Scripts `a36b_prep.py`, `a36b_dinf.py`, `a36b_fit.py`, `a36b_post.py`; richdem in its own environment `$GROUP_HOME/scdobbs-envs/richdem` (`envs/richdem.yml`, `envs/richdem.lock.txt`); outputs `<run>/dinf/`, `<run>/fit/dx*_a4dinf*`, `<run>/post/tables_a36b.*`.
+
+### D. What the reader agent took from Pelletier (2010) and Hergarten (2020)
+
+Copied from the reader agent's report, unedited apart from layout, for checking against the PDFs. The agent read equations from rendered page images and prose from extracted text. I have not opened the pages myself. Page numbers are journal pages.
+
+**Pelletier (2010), Geomorphology 122, 91-98** (`papers/Pelletier_2010.pdf`)
+
+- Eq. (1), p. 92: ∂z/∂t = (ρr/ρs)U − K((A/w)^p S^n − θc) if (A/w)^p S^n > θc; otherwise (ρr/ρs)U.
+- Eq. (2), p. 92: w_v = c A^b, "where b ≈ 1/2 and c is a coefficient that varies between drainage basins (Leopold and Maddock, 1953)".
+- Valley and hillslope test, p. 93: route flow on the original grid; then "the flow-routing method is applied to the same topography bilinearly interpolated to have a pixel width equal to one half of the original grid"; that area grid "is then subsampled to the same resolution as the original DEM, adopting the maximum value for contributing area within the 2×2 pixel subdomains"; "The ratio of these two contributing area maps is then computed and denoted as f."
+- Eq. (5), p. 93: a = A/w_h if f ≥ 1.2; a = A/w_v if f < 1.2. "1.2 represents a useful default value."
+- Widths: w_h = δ for sheetflooding, or w_h = (w_r/λ_r)δ if rilled.
+- Values of c: assumed, not derived: 0.001 (synthetic basin, b = 1/2), 0.01 (Walnut Gulch), 0.005 (model runs).
+- Eq. (7), p. 96: ∂z/∂t = (ρr/ρs)U + (δ/w) D∇²z − K(a^p S^n − θc) if a^p S^n > θc; otherwise (ρr/ρs)U + (δ/w) D∇²z. "On hillslopes with unconfined flow, the ratio δ/w is 1".
+- Model runs, p. 97: p = n = 1, domain 150 × 600 m, 5 Myr, (ρr/ρs)U = 0.1 m/kyr, D = 3 m²/kyr, K = 0.005 /kyr, c = 0.005, θc = 0, δ from 0.625 to 5 m.
+- Not found or unclear, per the agent: the direction of the ratio f is given only by the Fig. 1 caption (area at δ over area at δ/2).
+- Not in the agent's extract: which router each of his examples uses. The statement in paste a36-2 (MFD and D∞, his section 2; D∞ with b = 1/2 and c = 0.01 in his Fig. 4) is the planner's and was not checked by the agent or by me.
+
+**Hergarten (2020), Earth Surface Dynamics 8, 367-377** (`papers/Hergarten_2020_EGU_ESD.pdf`)
+
+- Eq. (15), p. 373: E = α (A_c/δ²)^β K A^m S^n.
+- Eq. (16), p. 373: E = (√(2A_c)/δ) K A^m S^n, with A_c a physical (dimensional) area.
+- Quote, p. 373: "α = √2 provides a reasonable estimate for this range with simple numbers as α A_c^β = sqrt(2A_c). With this estimate, the scaling factor for the fluvial erosion rate is sqrt(2A_c)/δ".
+- Where it comes from: β = 0.5 is chosen for convenience; the fitted reference values are α = 1.508, β = 0.478.
+- Where applied, p. 374: "fluvial erosion acts only at sites where A ≥ A_c, while diffusion is active everywhere."
+- Numerical test, p. 374: the Fig. 1 scenario (all parameters unity except m = 0.5; north and south boundaries at zero elevation, east and west periodic) extended by A_c = 10⁻⁵ and D = 10⁻⁵; TINs with N = 10⁵ to 10⁷ nodes, from a nearly flat start, unit uplift switched off at t = 50; large rivers defined by A ≥ 10⁻³.
+- Result: with Eq. (16), mean k_s "varies between about 1.6 and 2.0" over that range.
+- A separate parallel-river test (Fig. 9, δ = 0.1, 0.025, 0.01) checks Eq. (11) only, with A_e = d/δ.
+- Not found or unclear, per the agent: the domain size of the TIN test is not stated explicitly (Fig. 1 grids are 100 × 100 at δ = 0.01 and 500 × 500 at δ = 0.002); time step not stated.
 
 **Stopped.** Nothing merged or tagged.
