@@ -32,8 +32,9 @@ STYLE = {  # run: (color, linestyle, marker, legend label)
     "A2_10": ("#56B4E9", "--", "s", "A2 area smoothing, 10 m"),
     "A2_20": ("#56B4E9", "-", "s", "A2 area smoothing, 20 m"),
     "A3": ("#CC79A7", "-", "D", "A3 specific area, a = A/δ"),
-    "A4_c010": ("#009E73", "-", "P", "A4 Pelletier, c = 0.01"),
-    "A4_c005": ("#009E73", "--", "P", "A4 Pelletier, c = 0.005"),
+    # paste a36-5: the A4 lines of sections 3.5 (superseded) are replaced by section 10's S2, with its control S1, both from tables_a36d.json
+    "S2": ("#009E73", "-", "P", "A4 Pelletier (S2), on smoothed lidar"),
+    "S1": ("#66C2A5", "--", "^", "Plain AD (S1), on smoothed lidar"),
     "A5_1000": ("0.0", ":", "X", "A5 Hergarten, A$_c$ = 1,000 m²"),
     "A5_5000": ("0.0", "-", "X", "A5 Hergarten, A$_c$ = 5,000 m²"),
     "A5_10000": ("0.0", "--", "X", "A5 Hergarten, A$_c$ = 10,000 m²"),
@@ -49,8 +50,9 @@ def fig1(T: dict, pdf_dir: str) -> dict:
     ax.axhline(1.0, color="0.6", lw=ps.LW_AXIS, zorder=1)
     ax.axhspan(0.8, 1.2, color="0.92", zorder=0, lw=0)
     handles = []
+    final = load_json(out_path("post", "tables_a36d.json"))["rows"]
     for run, (c, ls, mk, lab) in STYLE.items():
-        r = T["rows"][run]["ratio"]
+        r = (final if run in ("S1", "S2") else T["rows"])[run]["ratio"]
         y = np.array([r[str(d)] for d in SPACINGS])
         open_ = ls != "-"
         (h,) = ax.plot(x, y, ls=ls, color=c, lw=ps.LW_DATA, marker=mk, ms=4.2, mfc="w" if open_ else c, mec=c, mew=0.8, zorder=5 if run in ("plain", "split") else 4, label=lab)
@@ -122,6 +124,9 @@ def main() -> None:
     os.makedirs(FIG_DIR, exist_ok=True)
     pdf_dir = os.path.dirname(out_path("pub", "x"))
     T = load_json(out_path("post", "tables.json"))
+    if "fig1" in sys.argv:                          # paste a36-5: Figure 1 alone, Figure 2 untouched
+        print(fig1(T, pdf_dir))
+        return
     rec = {"font": font, "fig1": fig1(T, pdf_dir), "fig2": fig2(T, pdf_dir)}
     dump(json_ready(rec), out_path("post", "figs.json"))
     print(rec)

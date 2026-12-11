@@ -9,6 +9,8 @@ Run directory: `$GROUP_HOME/lemcvt_results/20261211T181538Z_a36_ttv_published_AD
 
 **Added 11 December, 12:30 PST (paste a36-4).** New section 10: the final A4 run, with everything on one surface (the smoothed lidar: its own D8 receivers, areas and slopes for the solve and the measure, D∞ areas for the valley test and w). Tables 10 to 15, `fig2_channel_cells_a4_final.png`. The primary row S2 gives 21.2, 20.4, 18.4, 16.1: flatter than plain AD on the same surface (14.3, 10.2, 6.90, 4.49) but not within 20 % (1.32 ×), and 16 to 21 × too steep. Section 9's R2 and R4 used mixed surfaces and are not tests of Pelletier's method; one line at the top of section 9 says so. Sections 1 to 9 are otherwise as delivered.
 
+**Added 11 December, 13:00 PST (paste a36-5, cleanup, no new runs).** Summary item 5 now gives section 10's result. Table 1's two A4 rows are marked superseded. Figure 1 is redrawn: the two A4 lines of section 3.5 (c = 0.01 and 0.005) are replaced by section 10's S2 and its control S1, both labeled "on smoothed lidar"; note that these two are measured on the smoothed surface's own channel cells, the other lines on the lidar's. A note in section 10's prediction table records that the planner withdraws the Hergarten explanation.
+
 One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 0.004643 m²/yr), grids of 1, 2, 4 and 8 m. "Ratio" below is the channel steepness of the model surface divided by U/K₀, on study-area cells with A ≥ 10⁴ m². A ratio of 1 means the channels have the steepness the parameters ask for.
 
 ## 1. Summary
@@ -17,7 +19,7 @@ One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 
 2. **A1, width factor (Howard 1994; Perron et al. 2008): no change at 1 m.** Identical to plain AD at 1 m, bit for bit, and the ratio then rises with δ (23.0, 26.7, 31.2).
 3. **A2, area smoothing (Perron et al. 2009): diverges** at all three filter widths. At 1 m the ratio falls to 13.6, 11.5 and 10.0 (5, 10, 20 m filters) but still changes 2.5 to 3.0 × from 1 to 8 m.
 4. **A3, specific area (Bonetti et al. 2020; Litwin et al. 2025): no change at 1 m.** Identical to plain AD at 1 m. Across grids the change is halved (2.05 × against 4.37 ×), not removed.
-5. **A4, Pelletier (2010): partition.** The ratio is nearly flat across grids (11.2 to 9.78 at c = 0.01), but at 10 to 12, not 1. Its valley test labels 50 % of the 1 m cells, and 1 % of those are on the split model's network.
+5. **A4, Pelletier (2010), as published (D∞, smoothed lidar, p = 2m), on one surface:** 21.2, 20.4, 18.4, 16.1 (1.32 ×) against plain AD on the same surface 14.3, 10.2, 6.90, 4.49 (3.20 ×). Flatter than AD, not within 20 %, more than an order of magnitude too steep. 88 % of its valley cells at 1 m are more than 3 m from the split network. Sections 3.5, 8 and 9 are earlier implementations, superseded.
 6. **A5, Hergarten (2020): partition, and it works.** At A_c = 5,000 m² the ratio is 0.92, 0.97, 1.02, 1.10 (F-2 holds, by a margin of 0.005 on the 20 % variation). It applies incision only where A ≥ A_c: 0.82 % of the 1 m cells, 90 % of the split network's cells among them, 78 % of them on the split network. Its relief (333 m) and hillslope gradient (1.94 × the lidar's) are those of the linear split model (402 m, 2.01 ×).
 7. **Linear split model: converges.** 1.08, 1.10, 1.16, 1.14 on all cells with A ≥ 10⁴ m²; exactly 1.00 at every grid on its own network's cells.
 8. **SPACE with diffusion (Part B): not run past the pilot; stopped by the cost rule.** In 0.30 Myr of the 4 m pilot the surface lowered at a steady 1.5 to 1.6 × U with no sign of slowing, and the ratio moved from 7.37 to about 7.2. Reaching steady state needs millions of years of model time: more than 40 core-hours.
@@ -47,8 +49,8 @@ One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 
 | A2 area smoothing, 20 m | 9.99 | 7.06 | 5.13 | 3.44 | 2.90 | 0.50 | 5,266 | 3,079 | 5.23 |  | fails | diverges |
 | A3 specific area a = A/δ (Bonetti et al. 2020) | 19.9 | 15.4 | 12.2 | 9.72 | 2.05 | 1.00 | 0 (identical) | 7,980 | 9.08 |  | fails | no change at 1 m |
 | A3, variant: a = A/δ and K × δ^-m | 19.9 | 18.9 | 18.6 | 19.1 | 1.07 | 1.00 | 0 (identical) | 7,980 | 9.08 |  | fails | no change at 1 m |
-| A4 Pelletier (2010), c = 0.01 | 11.2 | 10.8 | 10.6 | 9.78 | 1.14 | 0.56 | 4,492 | 3,489 | 5.02 | 50.46 % | fails | partition |
-| A4 Pelletier (2010), c = 0.005 | 12.3 | 11.9 | 11.6 | 10.8 | 1.14 | 0.62 | 3,501 | 4,482 | 5.51 | 50.46 % | fails | partition |
+| A4 Pelletier (2010), c = 0.01 (superseded, section 10) | 11.2 | 10.8 | 10.6 | 9.78 | 1.14 | 0.56 | 4,492 | 3,489 | 5.02 | 50.46 % | fails | partition |
+| A4 Pelletier (2010), c = 0.005 (superseded, section 10) | 12.3 | 11.9 | 11.6 | 10.8 | 1.14 | 0.62 | 3,501 | 4,482 | 5.51 | 50.46 % | fails | partition |
 | A5 Hergarten (2020), A_c = 5,000 m² | 0.92 | 0.97 | 1.02 | 1.10 | 1.19 | 0.05 | 7,724 | 333 | 1.94 | 0.82 % | holds | partition |
 | A5 Hergarten (2020), A_c = 1,000 m² | 1.29 | 1.38 | 1.42 | 1.34 | 1.11 | 0.06 | 7,665 | 341 | 1.49 | 1.92 % | fails | partition |
 | A5 Hergarten (2020), A_c = 10,000 m² | 0.90 | 0.96 | 1.04 | 1.08 | 1.20 | 0.05 | 7,717 | 413 | 2.44 | 0.60 % | fails | partition |
@@ -57,7 +59,7 @@ One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 
 
 ![Figure 1. Does any fix make AD's channel steepness independent of grid size?](figures/a36/fig1_steepness_vs_grid.png)
 
-**Figure 1.** *What it shows:* Only Hergarten's fix (black) brings the AD model's channel steepness to the split model's (blue), near 1 at every grid spacing. Pelletier's (green) is flat but 10 to 12 × too steep; the others still change with grid spacing.
+**Figure 1.** *What it shows:* Only Hergarten's fix (black) brings the AD model's channel steepness to the split model's (blue), near 1 at every grid spacing. Pelletier's on the smoothed lidar (green, solid) is flatter than plain AD on the same surface (green, dashed) but 16 to 21 × too steep; the others still change with grid spacing.
 
 ![Figure 2. Which cells do the fixes treat as channel?](figures/a36/fig2_channel_cells.png)
 
@@ -618,6 +620,7 @@ Hergarten (2020, Eqs. 9 and 10; the planner's reading) argues Pelletier's fix re
 | (ii) S2 is flat across grids (largest ÷ smallest < 1.2) and well above 1 | **Flat: not held** (1.32 ×). **Well above 1: held** (16.1 to 21.2). |
 | (iii) S2 sits near S1 at δ ≈ w on the valley-labeled channel cells | **Not held, except at 8 m.** S2 is 1.89, 2.26, 1.60, 1.15 × S1 at δ = w on those cells. |
 | (iv) S3 and S2 differ by less than 20 % | **Held.** 16, 12, 6, 4 % at 1, 2, 4, 8 m. |
+| (iii), note added with paste a36-5 | The planner withdraws the Hergarten (Eqs. 9 and 10) explanation for these numbers. |
 | (v) With the 3 m tolerance overlap (a) rises well above the no-tolerance value, but most labeled cells are still not on the channel network | **Held.** 0.021 to 0.125 at 1 m (0.051 to 0.164, 0.076 to 0.187, 0.115 to 0.269 at 2, 4, 8 m). 87.5 % of labeled 1 m cells are more than 3 m from net_C. |
 
 ### Where this is weak
