@@ -7,6 +7,8 @@ Run directory: `$GROUP_HOME/lemcvt_results/20261211T181538Z_a36_ttv_published_AD
 
 **Added 11 December, 11:50 PST (paste a36-3).** New section 9: Pelletier's fix with his lidar smoothing and his exponent p = 2m, D∞ areas, a 2 × 2 of runs (Tables 6 to 9, `fig2_channel_cells_a4_smoothed.png`). The planner's three notes are recorded in appendix D. The primary row (smoothing, p = 2m, c = 0.01) gives ratios of 26.5, 23.5, 19.1, 15.8: not flat, and steeper than plain AD at every grid. Smoothing cuts the labeled cells from 43 % to 10 % at 1 m, but it also moves the D∞ flow lines off the lidar's D8 channel cells, which the solve still drains along; I do not think this row is a fair test of Pelletier's method (section 9, "Where this is weak"). Sections 1 to 8 are as delivered.
 
+**Added 11 December, 12:30 PST (paste a36-4).** New section 10: the final A4 run, with everything on one surface (the smoothed lidar: its own D8 receivers, areas and slopes for the solve and the measure, D∞ areas for the valley test and w). Tables 10 to 15, `fig2_channel_cells_a4_final.png`. The primary row S2 gives 21.2, 20.4, 18.4, 16.1: flatter than plain AD on the same surface (14.3, 10.2, 6.90, 4.49) but not within 20 % (1.32 ×), and 16 to 21 × too steep. Section 9's R2 and R4 used mixed surfaces and are not tests of Pelletier's method; one line at the top of section 9 says so. Sections 1 to 9 are otherwise as delivered.
+
 One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 0.004643 m²/yr), grids of 1, 2, 4 and 8 m. "Ratio" below is the channel steepness of the model surface divided by U/K₀, on study-area cells with A ≥ 10⁴ m². A ratio of 1 means the channels have the steepness the parameters ask for.
 
 ## 1. Summary
@@ -366,6 +368,8 @@ Copied from the reader agent's report, unedited apart from layout, for checking 
 
 ## 9. Paste a36-3: Pelletier's fix with his lidar smoothing and his exponent
 
+**Superseded (added with paste a36-4).** R2 and R4 below used mixed surfaces (D∞ areas from the smoothed lidar, D8 receivers and slopes from the unsmoothed lidar). That hybrid was the planner's error, in the planner's words; R2 and R4 are not tests of Pelletier's method. Section 10 replaces them.
+
 **Result.** The primary row, R4 (smoothing, p = 2m, c = 0.01), is not flat and is steeper than plain AD at every grid: 26.5, 23.5, 19.1, 15.8. Smoothing does cut the labeled cells (43 % to 10 % at 1 m). **But in this set-up smoothing also takes the D∞ area off the cells the solve drains along, so I do not read R4 as a fair test of Pelletier's method** (see "Where this is weak", item 1).
 
 What was run. A4 only, D∞ areas from richdem as in section 8, all four grids, the same U, K₀, m and D.
@@ -486,5 +490,148 @@ Cost and jobs: 55552980 (completed, 10:49, 2 CPUs, 0.36 core-hours; the printed 
 | R3: no smoothing, exponent p = 2m, c = 0.01 | 15.3 | 17.5 | 17.8 | 16.1 | 577 | 199 | 68 | 19 |
 | R4 (primary): smoothing, exponent p = 2m, c = 0.01 | 27.5 | 24.6 | 20.4 | 16.6 | 786 | 279 | 79 | 16 |
 | R4 at c = 0.005 | 35.4 | 33.5 | 28.2 | 23.6 | 925 | 368 | 139 | 65 |
+
+## 10. Paste a36-4: Pelletier's fix on one consistent surface (final A4 run)
+
+**Result.** With receivers, areas, slopes, the valley test and the measure all taken from the smoothed lidar, Pelletier's fix (S2) gives channel steepness ratios of 21.2, 20.4, 18.4, 16.1 at 1, 2, 4, 8 m. That is much flatter across grids than plain AD on the same surface (S1: 14.3, 10.2, 6.90, 4.49), but it still varies 1.32 × (the limit is 1.2) and it is 16 to 21 × steeper than the parameters ask for. F-2 fails. The verdict for A4 stays "partition": it weakens the grid dependence by labeling cells, and the labeled cells are mostly not the channel network.
+
+R2 and R4 of section 9 are not tests of Pelletier's method: they mixed surfaces (the planner's error, stated in the paste). This section replaces them. Per the paste, no further A4 variants will be requested.
+
+### What was run
+
+- **Surface.** Section 9's smoothed surfaces, reused, not recomputed: the 1 m lidar diffused with D·t = 10 m², block-meaned to 2, 4 and 8 m.
+- **From that surface only, on each grid:** the fill; D8 receivers, D8 areas and slopes for the steady solve and for the measure; D∞ areas (richdem, section 9's files) for the f test, its bilinear δ/2 step and w.
+- **Outlets.** The same held cells as before, held at the smoothed (filled) surface's elevation. Same domain mask and study area. U, K₀, m, D unchanged (K₀ from the 1 m lidar's k_s).
+- **Rows.** S0: the smoothed lidar itself, measured, no solve. S1: plain AD. S2 (primary): valley cells (f < 1.2) K₀ c^p (A_D∞/w)^p with w = c A_D∞^½ and diffusion D δ/w; hillslope cells K₀ c^p (A_D∞/δ)^p and diffusion D; p = 0.66, c = 0.01. S3: as S2 with the smoothed surface's D8 area in place of A_D∞ in the incision coefficient (f test and w stay D∞). S2 at c = 0.005.
+- **Measure.** Study-area cells with smoothed-surface D8 area ≥ 10⁴ m², S = drop to the cell's own receiver over the step length, k_s = exp(mean(ln S + m ln A)), ratio = k_s ÷ 4.859.
+- **Routing the smoothed surface (my choice; the paste does not say how).** A priority flood with the package's rule (Barnes et al. 2014, the same 10⁻¹² aggradation), seeded at the held cells only and confined to the domain, then the package's D8 receivers and areas. The package's own flood seeds at every cell next to no-data; a first attempt that used it lost 39 % of the 8 m domain's area through the domain edge and was discarded before any solve. With the flood used here every non-held cell has a receiver inside the domain and the area arriving at the held cells equals the domain's area exactly on all four grids (Table 12).
+
+**Table 10.** Table 1's columns. "S1" is the control the other rows are compared with at 1 m.
+
+| row | δ = 1 m | 2 m | 4 m | 8 m | largest ÷ smallest | at 1 m: ratio ÷ S1's | at 1 m: largest elevation difference from S1 (m) | relief at 1 m (m) | hillslope gradient ÷ lidar at 1 m | F-2 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| S0: the smoothed lidar itself (no solve) | 0.69 | 0.74 | 0.78 | 0.82 | 1.20 | 0.05 |  | 271 | 0.98 | fails |
+| S1: plain AD on the smoothed routing | 14.3 | 10.2 | 6.90 | 4.49 | 3.20 | 1.00 | 0.00 | 5,259 | 6.97 | fails |
+| S2 (primary): Pelletier, D∞, p = 2m, c = 0.01 | 21.2 | 20.4 | 18.4 | 16.1 | 1.32 | 1.48 | 981 | 5,577 | 9.88 | fails |
+| S3: as S2, D8 area in the incision coefficient | 24.5 | 22.9 | 19.5 | 16.7 | 1.47 | 1.71 | 1,730 | 6,767 | 11.1 | fails |
+| S2 at c = 0.005 | 30.0 | 29.8 | 26.7 | 23.4 | 1.28 | 2.09 | 4,992 | 10,001 | 13.3 | fails |
+| For reference: plain AD on the lidar's routing (section 3.1) | 19.9 | 12.3 | 7.37 | 4.55 | 4.37 | | | 7,980 | 9.08 | fails |
+
+**Table 11.** The checks of Table 2.
+
+| row | median form of the ratio: 1 m | 2 m | 4 m | 8 m | on the split network's cells only: 1 m | 2 m | 4 m | 8 m | cells with S ≤ 0 dropped: 1 m | 2 m | 4 m | 8 m |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S0: the smoothed lidar itself (no solve) | 1.30 | 1.31 | 1.31 | 1.31 | 0.52 | 0.68 | 0.74 | 0.86 | 0 | 0 | 0 | 0 |
+| S1: plain AD on the smoothed routing | 13.0 | 9.55 | 6.29 | 4.08 | 16.9 | 11.8 | 7.79 | 4.70 | 469 | 140 | 15 | 0 |
+| S2 (primary): Pelletier, D∞, p = 2m, c = 0.01 | 21.5 | 21.4 | 19.4 | 16.8 | 25.0 | 23.1 | 20.0 | 16.8 | 215 | 69 | 31 | 12 |
+| S3: as S2, D8 area in the incision coefficient | 24.0 | 22.5 | 19.7 | 17.0 | 27.6 | 25.1 | 21.3 | 17.5 | 376 | 173 | 64 | 25 |
+| S2 at c = 0.005 | 28.1 | 27.9 | 25.2 | 22.9 | 33.5 | 32.8 | 28.0 | 23.9 | 431 | 214 | 109 | 56 |
+
+All 16 solves closed: the largest relative residual is 1.1 × 10⁻¹¹ (S2 at c = 0.005, 1 m).
+
+**Table 12.** The smoothed routing, and the D∞ ÷ D8 area ratio on the measured channel cells (asked for S2 and S3; it is the same for both because they share the areas).
+
+| δ (m) | measured channel cells (smoothed D8 area ≥ 1e4 m²) | the lidar routing's count | share that are also lidar-routing channel cells | share on the split network | cells raised by the fill by more than 1 cm | largest fill (m) | area reaching the held cells ÷ domain area | D∞ ÷ D8 area on the measured channel cells: median | 5th percentile | 95th percentile |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 10,151 | 12,125 | 0.183 | 0.184 | 573 | 0.40 | 1.000000 | 0.017 | 0.0005 | 1.01 |
+| 2 | 5,090 | 5,747 | 0.346 | 0.349 | 134 | 0.38 | 1.000000 | 0.047 | 0.0020 | 1.03 |
+| 4 | 2,567 | 2,775 | 0.578 | 0.559 | 38 | 0.35 | 1.000000 | 0.205 | 0.0078 | 1.07 |
+| 8 | 1,316 | 1,369 | 0.862 | 0.795 | 17 | 0.41 | 1.000000 | 0.632 | 0.0287 | 1.15 |
+
+### What the rows say
+
+1. **S0, the smoothed lidar, reads 0.69 to 0.82, not 1.** Smoothing lowers the measured channel steepness by 18 to 31 %, more on fine grids. K₀ was left at the unsmoothed 1 m value as the paste says, so every ratio in Table 10 is against the unsmoothed lidar's k_s. The median form of S0 is 1.30 at every grid; the two forms disagree because many smoothed channel cells have very low slopes (valley floors), which pull the log mean down.
+2. **S1, plain AD, still diverges:** 3.20 × from 1 to 8 m, log-log slope -0.56 (plain AD on the lidar's routing: 4.37 ×, -0.71). The fit is 14.67 × δ^-0.559.
+3. **S2 is much flatter than S1 but not flat:** 1.32 ×, slope -0.13. It is above S1 at every grid (1.48 × at 1 m, 3.6 × at 8 m).
+4. **S3 is close to S2:** higher by 16, 12, 6 and 4 % at 1, 2, 4, 8 m. Swapping D∞ for D8 area in the incision coefficient does not bring the ratio down or flatten it (1.47 ×).
+5. **c still matters:** at c = 0.005 the ratio is 30.0, 29.8, 26.7, 23.4 (1.28 ×).
+6. **None of the 1 m surfaces is a landscape:** relief 5,259 m (S1), 5,577 m (S2), 6,767 m (S3), 10,001 m (c = 0.005); hillslope gradient 7 to 13 × the lidar's.
+
+### The D∞ and D8 areas still do not sit on the same cells
+
+On one surface the median D∞ ÷ D8 area on the measured channel cells is still 0.017 at 1 m (0.047, 0.205, 0.632 at 2, 4, 8 m; 5th percentiles 0.0005, 0.0020, 0.0078, 0.029). So the mismatch in section 9 was not only the mixed surfaces. An added check shows where the D∞ area is: the largest D∞ area within one cell of a measured channel cell is a median 0.52 of its D8 area at 1 m (0.82, 0.96, 1.00 at 2, 4, 8 m), and within 3 m it is 0.88 (0.93 at 2 m). On the smoothed surface the D∞ flow runs as a thread one to three cells beside the D8 line, or spread across a floor a few cells wide. Two things can cause this and I did not separate them: richdem fills and drains the surface its own way (next list, item 1), and D8 and D∞ pick different cells on smooth floors.
+
+S3 is the paste's test of whether this matters for the incision coefficient: it changes the ratio by 4 to 16 %. It does not test the f test or w, which stay D∞ in both rows.
+
+### Overlap with the split network, with and without a tolerance
+
+The labels are the same cells as section 9's R4 (same surface, same D∞ areas, same test). Tolerance: 3 m, or one cell on the 4 and 8 m grids.
+
+**Table 13.** Valley cells against net_C and against the Addendum 23 road cells. (a) is the share of labeled cells on or near a net_C cell; (b) is the share of net_C cells on or near a labeled cell.
+
+| δ (m) | cells labeled valley, share of the study area | (a) labeled cells on a net_C cell | (a) within the tolerance | (b) net_C cells that are labeled | (b) within the tolerance | tolerance (m) | all study-area cells within the tolerance of net_C | labeled cells within 3 m of a road | all study-area cells within 3 m of a road | measured channel cells that are labeled | labeled cells within the tolerance of a measured channel cell |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 9.93 % (199,895 of 2,012,633) | 0.021 | 0.125 | 0.290 | 0.782 | 3 | 0.052 | 0.019 | 0.018 | 0.344 | 0.111 |
+| 2 | 10.21 % (51,249 of 501,941) | 0.051 | 0.164 | 0.387 | 0.736 | 3 | 0.052 | 0.021 | 0.022 | 0.432 | 0.144 |
+| 4 | 17.56 % (22,139 of 126,085) | 0.076 | 0.187 | 0.522 | 0.830 | 4 | 0.074 | 0.030 | 0.030 | 0.553 | 0.163 |
+| 8 | 27.51 % (8,653 of 31,453) | 0.115 | 0.269 | 0.630 | 0.950 | 8 | 0.143 | 0.038 | 0.043 | 0.664 | 0.240 |
+
+- **(a) rises with the tolerance but stays small:** at 1 m 2.1 % of labeled cells are on net_C and 12.5 % are within 3 m. 5.2 % of all study-area cells are within 3 m of net_C, so labeled cells are 2.4 × more likely than a random cell to be near the network. 87.5 % are not near it.
+- **(b) rises a lot:** 29 % of net_C cells are labeled at 1 m, 78 % have a labeled cell within 3 m. The test finds most of the network's length to within 3 m, while 87.5 % of its labels are elsewhere.
+- **Roads do not explain the labels:** 1.9 % of labeled cells are within 3 m of a road at 1 m, against 1.8 % of all cells. Roads were not masked. On the coarse grids a cell's road distance is the smallest 1 m value inside it.
+- net_C was drawn on the unsmoothed lidar's D8 lines. Only 18 % of the smoothed routing's measured channel cells at 1 m are on net_C (35, 56, 80 % at 2, 4, 8 m), which is why the tolerance matters. Against the smoothed surface's own channel cells: 34 % of them are labeled at 1 m, and 11 % of labeled cells are within 3 m of one.
+
+![Figure 2B. On the smoothed lidar, are Pelletier's valley cells the channel network?](figures/a36/fig2_channel_cells_a4_final.png)
+
+**Figure 2B.** *What it shows:* S2's valley cells at 1 m (green) follow parts of the split network (black) to within a few meters, but most green cells are arcs and strips on slopes and slope breaks away from it; the one road in the window (gray) carries few of them.
+
+### Hergarten check (not a pass or fail)
+
+Hergarten (2020, Eqs. 9 and 10; the planner's reading) argues Pelletier's fix replaces δ by w, so the valley cells should sit about as steep as plain AD at δ = w.
+
+**Table 14.** On the valley-labeled measured channel cells: median w, S1's ratio at δ = that w, and the row's ratio. Two versions of each: S1's line through its four all-cell ratios (14.67 × δ^-0.559) with the row's all-cell ratio, and S1's line on the valley-labeled cells only (23.99 × δ^-0.741) with the row's ratio on those cells.
+
+| row | δ (m) | valley-labeled measured channel cells | median w on them (m) | S1's ratio at δ = that w, line through S1's four ratios | the same from S1 on the valley-labeled cells only | the row's ratio, all measured cells | the row's ratio, valley-labeled cells only | extrapolated below 1 m |
+|---|---|---|---|---|---|---|---|---|
+| S2 (primary): Pelletier, D∞, p = 2m, c = 0.01 | 1 | 3,493 of 10,151 | 1.75 | 10.7 | 15.9 | 21.2 | 30.0 | no |
+| S2 (primary): Pelletier, D∞, p = 2m, c = 0.01 | 2 | 2,200 of 5,090 | 2.32 | 9.17 | 12.9 | 20.4 | 29.1 | no |
+| S2 (primary): Pelletier, D∞, p = 2m, c = 0.01 | 4 | 1,420 of 2,567 | 2.03 | 9.88 | 14.2 | 18.4 | 22.8 | no |
+| S2 (primary): Pelletier, D∞, p = 2m, c = 0.01 | 8 | 874 of 1,316 | 1.71 | 10.9 | 16.1 | 16.1 | 18.5 | no |
+| S3: as S2, D8 area in the incision coefficient | 1 | 3,493 of 10,151 | 1.75 | 10.7 | 15.9 | 24.5 | 35.1 | no |
+| S3: as S2, D8 area in the incision coefficient | 2 | 2,200 of 5,090 | 2.32 | 9.17 | 12.9 | 22.9 | 32.3 | no |
+| S3: as S2, D8 area in the incision coefficient | 4 | 1,420 of 2,567 | 2.03 | 9.88 | 14.2 | 19.5 | 23.8 | no |
+| S3: as S2, D8 area in the incision coefficient | 8 | 874 of 1,316 | 1.71 | 10.9 | 16.1 | 16.7 | 18.9 | no |
+| S2 at c = 0.005 | 1 | 3,493 of 10,151 | 0.87 | 15.8 | 26.5 | 30.0 | 45.6 | yes |
+| S2 at c = 0.005 | 2 | 2,200 of 5,090 | 1.16 | 13.5 | 21.5 | 29.8 | 43.9 | no |
+| S2 at c = 0.005 | 4 | 1,420 of 2,567 | 1.01 | 14.6 | 23.7 | 26.7 | 33.2 | no |
+| S2 at c = 0.005 | 8 | 874 of 1,316 | 0.86 | 16.0 | 26.9 | 23.4 | 27.3 | yes |
+
+**Table 15.** Each row's ratio on the valley-labeled measured cells and on the other measured cells; valley cells wider than the grid.
+
+| row | valley-labeled measured cells only: 1 m | 2 m | 4 m | 8 m | the other measured cells: 1 m | 2 m | 4 m | 8 m | valley cells with w > δ (count; share of valley cells): 1 m | 2 m | 4 m | 8 m |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| S0: the smoothed lidar itself (no solve) | 0.42 | 0.48 | 0.61 | 0.69 | 0.89 | 1.03 | 1.07 | 1.16 |  |  |  |  |
+| S1: plain AD on the smoothed routing | 22.8 | 15.4 | 8.62 | 5.01 | 11.1 | 7.35 | 5.23 | 3.61 |  |  |  |  |
+| S2 (primary): Pelletier, D∞, p = 2m, c = 0.01 | 30.0 | 29.1 | 22.8 | 18.5 | 17.6 | 15.5 | 14.1 | 12.3 | 11,956; 3.76 % | 3,096; 4.02 % | 712; 2.15 % | 119; 0.93 % |
+| S3: as S2, D8 area in the incision coefficient | 35.1 | 32.3 | 23.8 | 18.9 | 20.2 | 17.4 | 15.1 | 13.1 | 11,956; 3.76 % | 3,096; 4.02 % | 712; 2.15 % | 119; 0.93 % |
+| S2 at c = 0.005 | 45.6 | 43.9 | 33.2 | 27.3 | 23.8 | 21.8 | 20.2 | 17.3 | 5,706; 1.80 % | 1,445; 1.88 % | 237; 0.72 % | 0; 0.00 % |
+
+- Median w on the valley-labeled channel cells is about 2 m at every grid (1.75, 2.32, 2.03, 1.71 m at c = 0.01), so w is inside the grids run and nothing is extrapolated for S2. At c = 0.005 it is 0.87 and 0.86 m at 1 and 8 m: flagged, extrapolated below 1 m.
+- **S2 is above S1 at δ = w at every grid.** All cells: 21.2, 20.4, 18.4, 16.1 against 10.7, 9.17, 9.88, 10.9 (1.97, 2.22, 1.86, 1.48 ×). Valley-labeled cells only: 30.0, 29.1, 22.8, 18.5 against 15.9, 12.9, 14.2, 16.1 (1.89, 2.26, 1.60, 1.15 ×). They agree to 15 % only at 8 m, valley cells only.
+- The unlabeled measured cells (66 % of them at 1 m) are also far above 1 in S2 (17.6, 15.5, 14.1, 12.3). They use the hillslope branch, K₀ c^p (A/δ)^p, with a D∞ area that is mostly a small fraction of the D8 area.
+
+### The planner's predictions
+
+| prediction | held? |
+|---|---|
+| (i) S1 still diverges with δ like plain AD (smoothing does not fix AD) | **Held.** 3.20 × from 1 to 8 m, slope -0.56 (plain AD on the lidar's routing 4.37 ×, -0.71). Somewhat weaker, same behavior. |
+| (ii) S2 is flat across grids (largest ÷ smallest < 1.2) and well above 1 | **Flat: not held** (1.32 ×). **Well above 1: held** (16.1 to 21.2). |
+| (iii) S2 sits near S1 at δ ≈ w on the valley-labeled channel cells | **Not held, except at 8 m.** S2 is 1.89, 2.26, 1.60, 1.15 × S1 at δ = w on those cells. |
+| (iv) S3 and S2 differ by less than 20 % | **Held.** 16, 12, 6, 4 % at 1, 2, 4, 8 m. |
+| (v) With the 3 m tolerance overlap (a) rises well above the no-tolerance value, but most labeled cells are still not on the channel network | **Held.** 0.021 to 0.125 at 1 m (0.051 to 0.164, 0.076 to 0.187, 0.115 to 0.269 at 2, 4, 8 m). 87.5 % of labeled 1 m cells are more than 3 m from net_C. |
+
+### Where this is weak
+
+1. **The D∞ areas come from richdem's own fill of the smoothed surface, which drains through every domain-edge cell; the D8 routing here drains only through the held cells.** The two fills differ near the domain edge and wherever a pit spills differently. This is "richdem, as before" as the paste says, but it means the surface is one and the fills are two. I did not measure how much of the D∞/D8 offset this causes.
+2. **The D8-receiver against D∞-area mismatch remains** (median 0.017 at 1 m on the same cell, 0.88 within 3 m). The solve can only drain along one receiver per cell. S3 bounds its effect on the incision coefficient (4 to 16 %) but not on the f test and w. A solve with D∞ slopes and partitioning would remove it; that is not a one-receiver linear problem and the paste closes the A4 line.
+3. **The measured cells are not the cells of earlier sections.** They are the smoothed surface's own D8 channel cells (10,151 at 1 m against 12,125; 18 % shared at 1 m). Ratios here compare with each other and with S0 and S1, not cell for cell with Tables 1 to 9. The "on the split network's cells only" columns of Table 11 use the 18 to 80 % of measured cells that happen to be on net_C.
+4. **The reference is not 1.** S0 is 0.69 to 0.82 and itself varies 1.20 × across grids, the size of the F-2 tolerance. Dividing S2 by S0 gives 30.9, 27.6, 23.6, 19.6 (1.57 ×), which is less flat, not more. The mean-log and median forms of S0 disagree (0.69 against 1.30 at 1 m).
+5. **The flood seeded at the held cells is this addendum's own code** (40 lines, the package's rule). Checked by the area budget (exact on all grids), by every cell having a receiver, and by the largest-area cell being a held cell; not checked against the package's flood cell by cell, because the two seed differently by design.
+6. **Block means, not subsampling,** for the 2, 4 and 8 m smoothed surfaces; the smoothing was done once at 1 m (section 9's departure about the smoothing window still applies).
+7. **The Hergarten check rests on a four-point line** through S1, and on the median w of cells whose w ranges widely (at 1 m the valley w's 5th to 95th percentiles on those cells are in `tables_a36d.json`). Hergarten's equations are the planner's reading; I have not opened the pages.
+8. **Road distances on coarse grids** are the smallest 1 m distance inside each coarse cell, so "within 3 m" is slightly generous there. The road layer is Addendum 23's road cells; I did not check it against imagery here.
+9. **One c pair, one f threshold (1.2), one smoothing length.** Nothing else was varied, and per the paste nothing else will be.
+
+Cost and jobs: 55555105 (completed, 9:23, 2 CPUs, 0.31 core-hours, 11.4 GB peak; the printed estimate was 0.45, the stop 3). The 8 m grid was also run three times on the login node while writing the script (3 s each); the tables and the figure were made on the login node (under a minute, one thread). Scripts `a36d_fit.py`, `a36d_post.py`; job script `a36d.sbatch`; outputs `<run>/fit/dx*_a4f.json`, `dx*_a4f_surfaces.npz`, `dx*_a4f_arrays.npz`, `<run>/post/tables_a36d.*`. The barred layers of `md1989_fig3.gpkg` were not read.
 
 **Stopped.** Nothing merged or tagged.
