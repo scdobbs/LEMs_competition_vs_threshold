@@ -1,0 +1,260 @@
+# Tennessee Valley: the published fixes to the AD model's resolution dependence (Addendum 36)
+
+Directive `reports/directives/2026-12-11T1000PST_v2_addendum_36_ttv_published_AD_fixes.md`. Branch `v2.3-tiles`. Nothing merged, nothing tagged. No package change; no earlier addendum's file changed.
+Run directory: `$GROUP_HOME/lemcvt_results/20261211T181538Z_a36_ttv_published_AD_fixes/`.
+
+One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 0.004643 m²/yr), grids of 1, 2, 4 and 8 m. "Ratio" below is the channel steepness of the model surface divided by U/K₀, on study-area cells with A ≥ 10⁴ m². A ratio of 1 means the channels have the steepness the parameters ask for.
+
+## 1. Summary
+
+1. **Plain AD diverges.** The ratio is 19.9 at 1 m, 12.3 at 2 m, 7.37 at 4 m and 4.55 at 8 m, close to δ^-0.71.
+2. **A1, width factor (Howard 1994; Perron et al. 2008): no change at 1 m.** Identical to plain AD at 1 m, bit for bit, and the ratio then rises with δ (23.0, 26.7, 31.2).
+3. **A2, area smoothing (Perron et al. 2009): diverges** at all three filter widths. At 1 m the ratio falls to 13.6, 11.5 and 10.0 (5, 10, 20 m filters) but still changes 2.5 to 3.0 × from 1 to 8 m.
+4. **A3, specific area (Bonetti et al. 2020; Litwin et al. 2025): no change at 1 m.** Identical to plain AD at 1 m. Across grids the change is halved (2.05 × against 4.37 ×), not removed.
+5. **A4, Pelletier (2010): partition.** The ratio is nearly flat across grids (11.2 to 9.78 at c = 0.01), but at 10 to 12, not 1. Its valley test labels 50 % of the 1 m cells, and 1 % of those are on the split model's network.
+6. **A5, Hergarten (2020): partition, and it works.** At A_c = 5,000 m² the ratio is 0.92, 0.97, 1.02, 1.10 (F-2 holds, by a margin of 0.005 on the 20 % variation). It applies incision only where A ≥ A_c: 0.82 % of the 1 m cells, 90 % of the split network's cells among them, 78 % of them on the split network. Its relief (333 m) and hillslope gradient (1.94 × the lidar's) are those of the linear split model (402 m, 2.01 ×).
+7. **Linear split model: converges.** 1.08, 1.10, 1.16, 1.14 on all cells with A ≥ 10⁴ m²; exactly 1.00 at every grid on its own network's cells.
+8. **SPACE with diffusion (Part B): not run past the pilot; stopped by the cost rule.** In 0.30 Myr of the 4 m pilot the surface lowered at a steady 1.5 to 1.6 × U with no sign of slowing, and the ratio moved from 7.37 to about 7.2. Reaching steady state needs millions of years of model time: more than 40 core-hours.
+9. **The measure itself moves by 21 % across grids on the lidar** (0.99, 0.92, 1.04, 1.12), which is the size of the F-2 tolerance. The A5 and split verdicts at the edge of 20 % should be read with that in mind.
+10. **The forms of the fixes were read from the PDFs in `papers/` by a reader agent, not re-read by me** (section 6).
+
+## 2. State check
+
+- `v2.3-tiles` equals `origin/v2.3-tiles` at `78f1114`; the Addendum 35 report is committed. No disagreement between the directive and the repo was found.
+- Read: the Addendum 25 report and `a25_fit.py`; the resolution sweep (`src/lemcvt/analyses/resolution_sweep.py`, `lemcvt.measure.slope_area`) and the Addendum 26 grid and fit scripts; the scorecard report sections 3 and 3.4.
+- The plain AD run at 1 m reproduces Addendum 25's `AD_f35_25`: largest difference 0.0005 m (one float32 step at 8,000 m; both stored as float32).
+- The scorecard's AD hillslope gradient is reproduced: 9.08 × the lidar's (lidar median 0.3733 on the 1,893,004 hillslope cells).
+- The barred layers of `md1989_fig3.gpkg` were not read. Only the study-area polygon is used, through the Addendum 23 and 26 grid files.
+- The Game Plan's literature review is not in the repo and I did not read it.
+- Landlab was not installed. It is now in its own environment, `$GROUP_HOME/scdobbs-envs/landlab` (Landlab 2.10.1; spec `envs/landlab.yml`, lock `envs/landlab.lock.txt`). The `lemcvt` environment is unchanged.
+
+## 3. Part A: the fixes
+
+**Table 1.** Channel steepness ratio at each grid spacing, one row per run. "F-2" is the directive's convergence reading (varies by less than 20 % from 1 to 8 m and within 20 % of 1 at 1 m).
+
+| run | δ = 1 m | 2 m | 4 m | 8 m | largest ÷ smallest | at 1 m: ratio ÷ plain AD's | at 1 m: largest elevation difference from plain AD (m) | relief at 1 m (m) | hillslope gradient ÷ lidar at 1 m | cells labeled channel at 1 m | F-2 | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Plain AD (no fix) | 19.9 | 12.3 | 7.37 | 4.55 | 4.37 | 1.00 | 0 (identical) | 7,980 | 9.08 |  | fails | diverges |
+| A1 width factor w/δ, w = 1 m (Howard 1994; Perron et al. 2008) | 19.9 | 23.0 | 26.7 | 31.2 | 1.57 | 1.00 | 0 (identical) | 7,980 | 9.08 |  | fails | no change at 1 m |
+| A2 area smoothing, 5 m (Perron et al. 2009) | 13.6 | 8.98 | 7.37 | 4.55 | 2.98 | 0.68 | 3,872 | 4,307 | 6.54 |  | fails | diverges |
+| A2 area smoothing, 10 m | 11.5 | 8.23 | 5.65 | 4.55 | 2.53 | 0.58 | 4,694 | 3,629 | 5.91 |  | fails | diverges |
+| A2 area smoothing, 20 m | 9.99 | 7.06 | 5.13 | 3.44 | 2.90 | 0.50 | 5,266 | 3,079 | 5.23 |  | fails | diverges |
+| A3 specific area a = A/δ (Bonetti et al. 2020) | 19.9 | 15.4 | 12.2 | 9.72 | 2.05 | 1.00 | 0 (identical) | 7,980 | 9.08 |  | fails | no change at 1 m |
+| A3, variant: a = A/δ and K × δ^-m | 19.9 | 18.9 | 18.6 | 19.1 | 1.07 | 1.00 | 0 (identical) | 7,980 | 9.08 |  | fails | no change at 1 m |
+| A4 Pelletier (2010), c = 0.01 | 11.2 | 10.8 | 10.6 | 9.78 | 1.14 | 0.56 | 4,492 | 3,489 | 5.02 | 50.46 % | fails | partition |
+| A4 Pelletier (2010), c = 0.005 | 12.3 | 11.9 | 11.6 | 10.8 | 1.14 | 0.62 | 3,501 | 4,482 | 5.51 | 50.46 % | fails | partition |
+| A5 Hergarten (2020), A_c = 5,000 m² | 0.92 | 0.97 | 1.02 | 1.10 | 1.19 | 0.05 | 7,724 | 333 | 1.94 | 0.82 % | holds | partition |
+| A5 Hergarten (2020), A_c = 1,000 m² | 1.29 | 1.38 | 1.42 | 1.34 | 1.11 | 0.06 | 7,665 | 341 | 1.49 | 1.92 % | fails | partition |
+| A5 Hergarten (2020), A_c = 10,000 m² | 0.90 | 0.96 | 1.04 | 1.08 | 1.20 | 0.05 | 7,717 | 413 | 2.44 | 0.60 % | fails | partition |
+| Linear split model | 1.08 | 1.10 | 1.16 | 1.14 | 1.07 | 0.05 |  | 402 | 2.01 | 0.71 % | holds | converges |
+| For reference: the lidar, measured the same way | 0.99 | 0.92 | 1.04 | 1.12 | 1.21 | | | 273 | 1.00 | | | |
+
+![Figure 1. Does any fix make AD's channel steepness independent of grid size?](figures/a36/fig1_steepness_vs_grid.png)
+
+**Figure 1.** *What it shows:* Only Hergarten's fix (black) brings the AD model's channel steepness to the split model's (blue), near 1 at every grid spacing. Pelletier's (green) is flat but 10 to 12 × too steep; the others still change with grid spacing.
+
+![Figure 2. Which cells do the fixes treat as channel?](figures/a36/fig2_channel_cells.png)
+
+**Figure 2.** *What it shows:* In the same 400 m window at 1 m, Pelletier's valley test labels half the cells, in stripes along the D8 directions; Hergarten's threshold labels nearly the same lines as the split model's network.
+
+The window is the scorecard's (rows 580 to 979, columns 520 to 919 of the 1 m domain lattice). The split network is the 876 m² area × slope² rule network on the lidar (`net_C`, the network of the Addendum 25 split runs), not the section 3.4 nonlinear network: it is the one the linear split control here is solved on.
+
+### 3.1 Plain AD
+
+The ratio grows as the grid is refined, with a log-log slope of -0.71 from 1 to 8 m. At 1 m the study area has 7,980 m of relief against the lidar's 273 m.
+
+### 3.2 A1, width factor
+
+Incision is multiplied by w/δ with w = 1 m. At δ = 1 m the factor is 1, the coefficients are bit-identical to plain AD's and so is the surface (F-1 holds). At coarser grids the factor is below 1, incision is weakened and the ratio rises: 23.0, 26.7, 31.2. Failure mode (a): the fix assumes a channel narrower than a cell, which at 1 m it is not.
+
+### 3.3 A2, area smoothing
+
+| run | filter in cells at 1, 2, 4, 8 m |
+|---|---|
+| A2 area smoothing, 5 m (Perron et al. 2009) | 5, 3, 1 (no filter), 1 (no filter) |
+| A2 area smoothing, 10 m | 11, 5, 3, 1 (no filter) |
+| A2 area smoothing, 20 m | 21, 11, 5, 3 |
+
+The filter lowers the ratio everywhere it is more than one cell wide, and more for wider filters, but at no width does the ratio stop changing with δ: 2.98 ×, 2.53 × and 2.90 × from 1 to 8 m. Two things limit the comparison. A filter of fixed width in meters is one cell (no filter) on some coarse grids, so those entries are plain AD. And the widest filter tested is 20 m; Perron et al. (2009) chose the filter by experiment for each parameter set and give no single width, so a wider filter is not ruled out by this test. Failure mode (c) for the widths tested.
+
+### 3.4 A3, specific drainage area
+
+Incision is K₀ (A/δ)^m with δ in meters. This is Bonetti et al.'s form (K_a a^m with a ≈ A/Δx) and Litwin et al.'s test (K v₀^m held constant); both are in `papers/` and were followed. At 1 m it is plain AD, bit for bit (F-1 holds). Across grids the ratio goes 19.9, 15.4, 12.2, 9.72: a change of 2.05 × against plain AD's 4.37 ×. That agrees with Litwin et al.'s own statement that this "does reduce the dependence of steepness on the grid spacing but does not eliminate it in all cases."
+
+The variant row reads the directive's sentence as two separate steps (a = A/δ and also K × δ^-m). It is flat (19.9, 18.9, 18.6, 19.1) at the 1 m plain AD value. I take that as a near-coincidence of exponents (plain AD scales as δ^-0.71 here and the variant multiplies incision by δ^-0.66), not as a published fix.
+
+### 3.5 A4, Pelletier (2010)
+
+| run | δ (m) | cells labeled channel, share of the study area | share of the split network's cells that are labeled | share of the labeled cells on the split network | valley cells with w > δ (count, share of valley cells) | Hergarten's factor |
+|---|---|---|---|---|---|---|
+| A4 Pelletier (2010), c = 0.01 | 1 | 50.46 % (1,015,538 of 2,012,633) | 0.70 | 0.01 | 13,555 (0.86 %) |  |
+| A4 Pelletier (2010), c = 0.01 | 2 | 42.07 % (211,146 of 501,941) | 0.79 | 0.03 | 3,992 (1.23 %) |  |
+| A4 Pelletier (2010), c = 0.01 | 4 | 32.32 % (40,746 of 126,085) | 0.80 | 0.06 | 845 (1.37 %) |  |
+| A4 Pelletier (2010), c = 0.01 | 8 | 30.53 % (9,603 of 31,453) | 0.81 | 0.13 | 131 (0.92 %) |  |
+| A4 Pelletier (2010), c = 0.005 | 1 | 50.46 % (1,015,538 of 2,012,633) | 0.70 | 0.01 | 8,073 (0.51 %) |  |
+| A4 Pelletier (2010), c = 0.005 | 2 | 42.07 % (211,146 of 501,941) | 0.79 | 0.03 | 1,973 (0.61 %) |  |
+| A4 Pelletier (2010), c = 0.005 | 4 | 32.32 % (40,746 of 126,085) | 0.80 | 0.06 | 226 (0.37 %) |  |
+| A4 Pelletier (2010), c = 0.005 | 8 | 30.53 % (9,603 of 31,453) | 0.81 | 0.13 | 0 (0.00 %) |  |
+| A5 Hergarten (2020), A_c = 5,000 m² | 1 | 0.82 % (16,457 of 2,012,633) | 0.90 | 0.78 |  | 100 |
+| A5 Hergarten (2020), A_c = 5,000 m² | 2 | 1.55 % (7,783 of 501,941) | 0.87 | 0.75 |  | 50.0 |
+| A5 Hergarten (2020), A_c = 5,000 m² | 4 | 3.10 % (3,913 of 126,085) | 0.87 | 0.72 |  | 25.0 |
+| A5 Hergarten (2020), A_c = 5,000 m² | 8 | 5.95 % (1,872 of 31,453) | 0.88 | 0.74 |  | 12.5 |
+| A5 Hergarten (2020), A_c = 1,000 m² | 1 | 1.92 % (38,569 of 2,012,633) | 0.98 | 0.36 |  | 44.7 |
+| A5 Hergarten (2020), A_c = 1,000 m² | 2 | 3.68 % (18,467 of 501,941) | 0.95 | 0.35 |  | 22.4 |
+| A5 Hergarten (2020), A_c = 1,000 m² | 4 | 7.28 % (9,183 of 126,085) | 0.95 | 0.33 |  | 11.2 |
+| A5 Hergarten (2020), A_c = 1,000 m² | 8 | 16.17 % (5,086 of 31,453) | 0.98 | 0.30 |  | 5.59 |
+| A5 Hergarten (2020), A_c = 10,000 m² | 1 | 0.60 % (12,129 of 2,012,633) | 0.77 | 0.91 |  | 141 |
+| A5 Hergarten (2020), A_c = 10,000 m² | 2 | 1.15 % (5,751 of 501,941) | 0.76 | 0.88 |  | 70.7 |
+| A5 Hergarten (2020), A_c = 10,000 m² | 4 | 2.20 % (2,779 of 126,085) | 0.75 | 0.87 |  | 35.4 |
+| A5 Hergarten (2020), A_c = 10,000 m² | 8 | 4.37 % (1,374 of 31,453) | 0.76 | 0.87 |  | 17.7 |
+
+- **The ratio is nearly independent of δ** (1.14 × from 1 to 8 m at both c), but it sits at 10 to 12. The fix removes most of the resolution dependence and leaves the channels an order of magnitude too steep. F-2 fails on the second condition.
+- **The valley test does not find valleys on this lidar.** f < 1.2 holds for 50 % of the study-area cells at 1 m and 31 % at 8 m. Of the cells it labels at 1 m, 1 % are on the split network; it finds 70 % of the network's cells. Figure 2A shows why: D8 areas on a planar slope do not halve cleanly when the grid is refined, so the ratio is below 1.2 along stripes in the D8 directions.
+- **w > δ is rare, not common.** With w = c A^½, 0.86 % of the 1 m valley cells have w > δ at c = 0.01 (13,555 cells, the trunk channels with A > 10⁴ m²) and 0.51 % at c = 0.005. Most labeled cells have small areas and widths of centimeters (median 0.017 m at 1 m), where the valley branch multiplies diffusion by δ/w, a factor of tens.
+- The valley cells' incision uses (A/w)^m = (A^½/c)^m, a concavity of m/2. The ratio is still measured with the concavity fixed at 0.33, as directed.
+
+By F-3 the fix is a partition (it treats cells by a per-cell label), but its labels are not the split model's channels.
+
+### 3.6 A5, Hergarten (2020)
+
+- **At A_c = 5,000 m² F-2 holds:** 0.92, 0.97, 1.02, 1.10. The variation is 1.195 ×, inside 1.2 by 0.005. At 10,000 m² it is 1.201 × and fails by 0.001; at 1,000 m² the ratio is 1.29 at 1 m and fails the second condition. So the fix works for A_c near the head areas and the verdict is sensitive to A_c.
+- **The trend with δ is not zero:** the ratio rises with δ with a log-log slope of +0.09, opposite in sign to plain AD's -0.71 and an eighth of its size. Hergarten reports a residual dependence of his own (mean k_s between about 1.6 and 2.0 over his range of resolutions).
+- **It is a partition.** Incision acts only where A ≥ A_c. At 5,000 m² those are 0.82 % of the 1 m study-area cells; 90 % of the split network's cells are among them and 78 % of them are on the split network (Figure 2B and C). The overlap is about the same at every grid.
+- **The surface it makes is the split model's.** Relief at 1 m 333 m (split 402 m, lidar 273 m, plain AD 7,980 m); hillslope gradient 1.94 × the lidar's (split 2.01 ×, plain AD 9.08 ×).
+- The factor √(2A_c)/δ is 100 at 1 m and 12.5 at 8 m for A_c = 5,000 m².
+
+### 3.7 The linear split model
+
+On all study-area cells with A ≥ 10⁴ m² the ratio is 1.08, 1.10, 1.16, 1.14 (F-2 holds). It is not exactly 1 because 9 to 13 % of those cells are not on the 876 m² network at each grid (the network is seeded at the 12 m heads) and are hillslope cells in the model. On the network's own cells the ratio is 1.00 at every grid, by construction. The median of S·A^m over all the cells is also exactly 1.00.
+
+**Table 2.** Checks on the measure: the ratio on the split network's cells only, the median form, and the cells dropped for a zero or negative drop to their receiver.
+
+| run | on the split network's cells only: 1 m | 2 m | 4 m | 8 m | median of S·A^m ÷ k_s: 1 m | 2 m | 4 m | 8 m | cells with S ≤ 0 dropped: 1 m | 2 m | 4 m | 8 m |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Plain AD (no fix) | 20.4 | 12.9 | 7.81 | 4.83 | 18.7 | 11.9 | 7.02 | 4.19 | 910 of 12,125 | 266 of 5,747 | 29 of 2,775 | 0 of 1,369 |
+| A1 width factor w/δ, w = 1 m (Howard 1994; Perron et al. 2008) | 20.4 | 23.9 | 27.2 | 30.9 | 18.7 | 20.8 | 23.5 | 28.7 | 910 of 12,125 | 401 of 5,747 | 188 of 2,775 | 110 of 1,369 |
+| A2 area smoothing, 5 m (Perron et al. 2009) | 14.2 | 9.49 | 7.81 | 4.83 | 13.2 | 8.85 | 7.02 | 4.19 | 782 of 12,125 | 138 of 5,747 | 29 of 2,775 | 0 of 1,369 |
+| A2 area smoothing, 10 m | 12.0 | 8.74 | 6.09 | 4.83 | 11.5 | 7.96 | 5.40 | 4.19 | 607 of 12,125 | 111 of 5,747 | 7 of 2,775 | 0 of 1,369 |
+| A2 area smoothing, 20 m | 10.4 | 7.58 | 5.54 | 3.66 | 10.0 | 6.81 | 4.99 | 3.39 | 443 of 12,125 | 73 of 5,747 | 6 of 2,775 | 3 of 1,369 |
+| A3 specific area a = A/δ (Bonetti et al. 2020) | 20.4 | 16.2 | 12.8 | 10.1 | 18.7 | 14.7 | 11.7 | 9.36 | 910 of 12,125 | 309 of 5,747 | 93 of 2,775 | 18 of 1,369 |
+| A3, variant: a = A/δ and K × δ^-m | 20.4 | 19.6 | 19.3 | 19.4 | 18.7 | 17.7 | 17.9 | 18.2 | 910 of 12,125 | 350 of 5,747 | 130 of 2,775 | 65 of 1,369 |
+| A4 Pelletier (2010), c = 0.01 | 11.7 | 11.4 | 11.1 | 10.2 | 11.1 | 10.5 | 10.1 | 9.25 | 740 of 12,125 | 287 of 5,747 | 111 of 2,775 | 46 of 1,369 |
+| A4 Pelletier (2010), c = 0.005 | 12.8 | 12.5 | 12.1 | 11.1 | 11.8 | 11.5 | 11.2 | 10.3 | 819 of 12,125 | 316 of 5,747 | 122 of 2,775 | 61 of 1,369 |
+| A5 Hergarten (2020), A_c = 5,000 m² | 0.93 | 1.03 | 1.08 | 1.14 | 1.02 | 1.09 | 1.13 | 1.17 | 76 of 12,125 | 35 of 5,747 | 5 of 2,775 | 0 of 1,369 |
+| A5 Hergarten (2020), A_c = 1,000 m² | 1.33 | 1.47 | 1.53 | 1.42 | 1.42 | 1.53 | 1.57 | 1.44 | 82 of 12,125 | 50 of 5,747 | 5 of 2,775 | 0 of 1,369 |
+| A5 Hergarten (2020), A_c = 10,000 m² | 0.90 | 0.99 | 1.06 | 1.12 | 0.95 | 1.03 | 1.09 | 1.09 | 64 of 12,125 | 39 of 5,747 | 2 of 2,775 | 0 of 1,369 |
+| Linear split model | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 180 of 12,125 | 155 of 5,747 | 55 of 2,775 | 19 of 1,369 |
+
+## 4. Part B: SPACE with linear diffusion
+
+**Stopped at the pilot by the cost rule (section 3 of the directive). No full run was submitted.**
+
+The pilot: Landlab `SpaceLargeScaleEroder` with `LinearDiffuser` on the 4 m grid (192,311 core nodes), from the plain AD steady surface of that grid, case 1 of Litwin et al. (K_sed = K_br, V = 0, F_f = 0, H* = 1 m), time step 100 yr, 3,000 steps (0.30 Myr), job 55547631.
+
+| model time (Myr) | mean rate of change ÷ U | mean elevation (m) | ratio (lidar D8, as Part A) | mean sediment thickness (m) |
+|---|---|---|---|---|
+| 0.03 | 1.53 | 1,256 | 7.27 | 0.106 |
+| 0.06 | 1.53 | 1,253 | 7.29 | 0.095 |
+| 0.09 | 1.54 | 1,250 | 7.26 | 0.088 |
+| 0.12 | 1.55 | 1,247 | 7.24 | 0.085 |
+| 0.15 | 1.56 | 1,244 | 7.24 | 0.085 |
+| 0.18 | 1.58 | 1,240 | 7.22 | 0.083 |
+| 0.21 | 1.59 | 1,237 | 7.17 | 0.081 |
+| 0.24 | 1.60 | 1,234 | 7.27 | 0.080 |
+| 0.27 | 1.62 | 1,231 | 7.22 | 0.079 |
+| 0.30 | 1.62 | 1,228 | 7.24 | 0.077 |
+
+- **Cost.** 0.51 s per step on one core, of which flow routing is 0.44 s, SPACE 0.06 s and diffusion 0.01 s. The estimate the script printed (2.2 core-hours for one case) is wrong and should be ignored: it assumes the rate of change decays, and when it does not, it falls back to the pilot's own length. The estimate below is by hand.
+- **The surface is not relaxing.** The mean rate of lowering is 1.5 to 1.6 × U and is rising slowly, not decaying, so the pilot gives no e-folding time. The surface starts with a mean elevation of about 1,259 m and 2,107 m of relief. If steady state is anywhere near the split model's relief, about 1,000 m has to come off at about 100 m/Myr: 10 Myr, 100,000 steps, about 14 core-hours on the 4 m grid for one case. The 2 m grid has four times the cells and a higher start (plain AD ratio 12.3), so at least 60 core-hours; 8 m a few. One case on three grids is over the 40 core-hour stop, and Litwin et al. have four cases.
+- **Why the plain AD steady surface is not near steady under SPACE (not tested).** With V = 0 and K_sed = K_br, SPACE with almost no sediment (mean 0.08 m against H* of 1 m) should erode nearly as plain AD does. The one clear difference is routing: Landlab routes D8 on the model's own surface each step, while Part A fixes routing from the lidar. If that is the cause, the plain AD steady surface of Part A is not steady under its own drainage either. I did not test this.
+- **What the pilot does show:** over 0.30 Myr the ratio stays between 7.17 and 7.29 against plain AD's 7.37. It says nothing about the steady state.
+
+F-4 is not evaluated.
+
+**Options, for your decision.** (i) Approve the cost: roughly 100 core-hours for one case on 2, 4 and 8 m, with a checkpoint and the time to steady still uncertain. (ii) Start SPACE from the split model's surface or the lidar instead of the plain AD surface, which should be far closer to steady; this changes the directive's starting condition. (iii) Run 8 m and 4 m only. (iv) Fix the routing to the lidar's D8 inside the SPACE run, as in Part A; this departs from Landlab as Litwin et al. ran it.
+
+## 5. The planner's expectations
+
+| expectation | held? |
+|---|---|
+| A1 and A3 give no change at 1 m | Held, bit for bit. |
+| A1 and A3 diverge like plain AD across grids | Not as stated. Both still change with δ, but A1 goes the other way (rises with δ, 1.57 ×) and A3 changes half as much as plain AD (2.05 × against 4.37 ×). |
+| A2 converges only when the filter is wider than a few cells, by imposing its own length scale | Not held for the widths tested. No filter up to 20 m (21 cells at 1 m) converges. |
+| A4 and A5 come closer to convergence, by labeling cells | Held for A5 (F-2 holds at A_c = 5,000 m²). A4 is flat across grids but at a ratio of 10 to 12. |
+| Their labeled cells overlap the split network heavily | Held for A5 (0.90 and 0.78 at 1 m). Not held for A4: 1 % of its labeled cells are on the network. |
+| A4's valley cells mostly have w > δ at 1 m | Not held: 0.86 % (c = 0.01). |
+| SPACE reduces the steepening but does not remove its dependence on δ | Not tested (stopped at the pilot). |
+
+## 6. Where this is weak
+
+1. **The published forms were not re-read by me.** A reader agent extracted the equations, with equation and page numbers and quotes, from the PDFs in `papers/`; my attempts to open the PDFs directly failed (no PDF reader in the environments). The implementations match its report. The quotes in this report are from that report. They need a check against the pages before they go into a response to reviewers.
+2. **The measure's own noise is about 20 %.** The lidar's ratio, measured the same way, varies 1.21 × across the four grids. F-2's verdicts for A5 at 5,000 m² (holds by 0.005) and 10,000 m² (fails by 0.001) are inside that noise.
+3. **Cells with a zero or negative drop are dropped from the regression** (Table 2): 910 of 12,125 for plain AD at 1 m, 76 for A5. On the lidar's D8 the AD surfaces are not everywhere downhill. The median form, which keeps the count honest in a different way, gives the same picture.
+4. **Routing is fixed from the lidar** on every grid, as directed. The Part B pilot suggests the plain AD surface may not be steady under its own routing (section 4); that is untested.
+5. **A2 was tested to 20 m only**, and on coarse grids some filters are one cell.
+6. **A4's valley test was applied as Pelletier describes it, with D8 routing.** A different router (he does not use plain D8 in every case; not checked) could label different cells. The 50 % labeled is a result of this implementation on this lidar.
+7. **A4's and A3's coefficient** is K₀ (1 m)^m for area per unit width, chosen so the runs equal plain AD on 1 m hillslope cells. Pelletier's own K has different units and was not calibrated here.
+8. **The split control's network differs with grid** (seeded from the 12 m heads on each grid), and the domain is rebuilt at each grid (the Addendum 26 grids); the domains overlap the 1 m domain with a Jaccard index of 0.955 to 0.969.
+9. **One site, one parameter set.** At these field values plain AD is far from the landscape (7,980 m of relief); the ranking of fixes at fitted AD parameters could differ.
+
+## 7. Appendices
+
+### A. Every formula as implemented
+
+Every Part A run solves, on one grid of spacing δ, the steady linear system
+
+0 = U − cK_i (z_i − z_recv(i)) / dL_i + cD_i ∇²z_i
+
+with D8 receivers and areas A fixed from the grid's own filled lidar, the outlets held at the lidar's elevations, no flux across the rest of the domain edge, the five-point Laplacian, and dL = δ or δ√2. The operators are the package's (`advection_diffusion_model` built with m = 0); one sparse LU solve (SuperLU) per run. Routing choice: fixed from the lidar of each grid.
+
+| run | cK | cD |
+|---|---|---|
+| Plain AD | K₀ A^m | D |
+| A1 | K₀ A^m (w/δ), w = 1 m | D |
+| A2 | K₀ Ā^m, Ā the square moving average of A over the valid cells in the window | D |
+| A3 | K₀ (A/δ)^m | D |
+| A3 variant | K₀ δ^-m (A/δ)^m | D |
+| A4 | K₀ (A/w)^m; w = δ where f ≥ 1.2, w = c A^½ where f < 1.2 | D where f ≥ 1.2; D δ/w where f < 1.2 |
+| A5 | K₀ A^m √(2A_c)/δ where A ≥ A_c; 0 elsewhere | D |
+
+- A4's f = A(δ) ÷ A(δ/2 → δ): the grid's filled surface interpolated bilinearly to δ/2 (cell centers; cells outside the domain carry no weight), pit-filled, D8-routed, and the largest area in each 2 × 2 block taken back to the δ lattice. w is not capped at δ.
+- Split control: `PartitionedProfiler` on each grid's 876 m² network at K₀ and D; 1 m network 20,995 cells.
+- Channel steepness: study-area cells with A ≥ 10⁴ m², not held, with a receiver in the domain (12,125, 5,747, 2,775, 1,369 cells at 1, 2, 4, 8 m); S = drop to the D8 receiver over dL on the model surface; k_s = exp(mean(ln S + m ln A)) over cells with S > 0; ratio = k_s ÷ 4.859.
+- Relief: highest minus lowest model elevation over the study-area cells of the domain. Hillslope gradient: the scorecard's (`a34b_measure.hillslope_set`, gradient of the surface smoothed at σ = 2 m, median over the finite cells), from the stored float32 surfaces.
+- SPACE pilot: each 100 yr step is `FlowAccumulator` (D8 on the current surface, runoff 1 m/yr), `SpaceLargeScaleEroder` (K_br = K₀, K_sed = K₀, m = 0.33, n = 1, F_f = 0, H* = 1 m, v_s = 0, φ = 0, no thresholds), `LinearDiffuser` (D), sediment = surface − bedrock (bedrock lowered to the surface where diffusion cut below it), then uplift U·dt at core nodes. Cells outside the domain are closed nodes; the held outlets are fixed-value nodes.
+
+### B. Choices made
+
+1. Grids: the Addendum 26 grids (block means of the full-site filled 1 m lidar, filled and D8-routed at each spacing, outlets at the block-mean lidar elevation) were reused, read only, in place of rebuilding the same thing. At 8 m one cell with no 4-connected path to an outlet is also held.
+2. D = 0.0025 × 65/35 = 0.00464286 m²/yr, so that U/D equals `AD_f35_25`'s exactly.
+3. K₀ from the 1 m domain's k_s (4.859) on every grid.
+4. A2 window: the odd number of cells nearest width/δ, ties upward. By this rule 5 m is also one cell at 4 m and 10 m is one cell at 8 m (the directive names only 5 m at 8 m).
+5. A3: the primary row is the papers' form; the directive's sentence read literally is the variant row.
+6. A4: f from D8 areas; w not capped; coefficient as weakness 7.
+7. Measure 1: the simple fixed-concavity regression on per-cell drops. The package's resolution-sweep estimator (10 m vertical interval, whole domain) is stored beside it in the run's JSON files and gives the same ordering (plain AD 13.6, 8.74, 5.84, 3.51).
+8. F-2 "varies by less than 20 %": largest ÷ smallest over the four grids below 1.2.
+9. Verdict words: A4 and A5 are "partition" by F-3 whatever F-2 gives; F-2 is its own column.
+10. Figure 2: the scorecard's 400 m window, because one-cell lines cannot be seen at the scale of the whole study area; the split network is `net_C`.
+11. Figure style: `a35_pubstyle.py`; Liberation Sans (no Arial or Helvetica on Sherlock). The three A5 lines share black and the three A2 lines share light blue, told apart by dashes.
+12. SPACE: Litwin et al. give four cases and no single reference case; the pilot used case 1. Not stated there and set by me: porosity 0, no thresholds, no sediment at the start, D8 routing on the model's own surface with no depression handling (no pits appeared), time step 100 yr.
+13. The A3 variant row is left off Figure 1; it is in Table 1.
+14. Part A was run as one job for all four grids.
+
+### C. Run ids, scripts and Slurm accounting
+
+- Scripts: `reports/v2/scripts/a36_common.py`, `a36_fit.py`, `a36_tables.py`, `a36_figs.py`, `a36_space.py`, `a36_space_measure.py` (written, not used: no full SPACE run). Job scripts in `$SCRATCH/lemcvt_jobs/a36/`.
+- Outputs: `<run>/fit/dx{1,2,4,8}.json`, `_surfaces.npz`, `_labels.npz`, `_pelletier.npz`, `_plain.npy`; `<run>/post/tables.json`, `tables.md`; `<run>/space/dx4_case1_pilot.json` and state; PDFs of the figures in `<run>/pub/`.
+- Printed estimate for Part A before the solves: 2.2 core-hours (guard 40).
+
+| job | what | elapsed | CPUs | core-hours |
+|---|---|---|---|---|
+| 55546798 | Part A, all four grids (1 m: 23 min; one 1 m solve 103 s) | 26:46 | 2 | 0.89 |
+| 55546901 | Landlab environment build | 4:09 | 2 | 0.14 |
+| 55547631 | SPACE pilot, 4 m | 26:01 | 1 | 0.43 |
+| 55548919 | 1 m measures again, tables, figures | 0:39 | 2 | 0.02 |
+
+The first pass of job 55546798 wrote no hillslope gradient at 1 m (a median over cells that included NaN at the domain edge); job 55548919 measured it again from the stored surfaces with the scorecard's finite-cell rule. An 8 m test of the fit script (5 s) and the final figure drawing were run on the login node.
+
+Largest solve residual: 9 × 10⁻¹³ m/yr (plain AD at 1 m; relative 4 × 10⁻¹³).
+
+**Stopped.** Nothing merged or tagged.

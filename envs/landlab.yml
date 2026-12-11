@@ -1,0 +1,9 @@
+# Addendum 36, Part B: a separate environment for Landlab (SPACE with linear diffusion), so that the lemcvt environment is not changed.
+name: landlab
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - landlab
+  - numpy
+  - scipy
