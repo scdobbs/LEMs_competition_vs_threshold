@@ -40,6 +40,10 @@ HS_AZ = ((225.0, 1.0), (270.0, 1.5), (315.0, 2.0), (360.0, 1.5), (45.0, 1.0))
 HS_ALT = 60.0
 GREY_LO, GREY_HI = 0.62, 0.98
 NAME = {"LID": "Lidar", "AD": "AD", "LS71": "Linear split", "NL71": "Nonlinear split"}
+WITH = "--with-hergarten" in sys.argv      # paste a35-11: adds Hergarten's fix with nonlinear creep (a35j_hergarten.py); new file names
+SUF = "_with_hergarten" if WITH else ""
+NAME_HN = "Hergarten's fix, nonlinear creep"
+ORDER_ALL = ORDER + ("HN",)
 HALO = [pe.withStroke(linewidth=1.4, foreground="w")]
 
 
@@ -89,9 +93,10 @@ def xy_of(cells: np.ndarray, nx: int) -> tuple[np.ndarray, np.ndarray]:
     return cells % nx + 0.5, cells // nx + 0.5
 
 
-def figure_c(dom: dict[str, Any], g: np.ndarray, fr: dict[str, Any], Z: Any, hd: dict[str, Any], width: float, stem: str, pdf_dir: str) -> dict[str, Any]:
+def figure_c(dom: dict[str, Any], g: np.ndarray, fr: dict[str, Any], Z: Any, hd: dict[str, Any], width: float, stem: str, pdf_dir: str, extra: bool = False) -> dict[str, Any]:
     from matplotlib.lines import Line2D
-    key_h = 0.55 * ps.CM
+    two_rows = extra and width < 15.0 * ps.CM
+    key_h = (0.90 if two_rows else 0.55) * ps.CM
     fig_h = width * fr["h"] / fr["w"] + key_h
     fig = plt.figure(figsize=(width, fig_h))
     ax = fig.add_axes((0.0, key_h / fig_h, 1.0, 1.0 - key_h / fig_h))
@@ -101,6 +106,9 @@ def figure_c(dom: dict[str, Any], g: np.ndarray, fr: dict[str, Any], Z: Any, hd:
     ax.scatter(x, y, marker=ps.MARKER["AD"], s=7.0, color=ps.COLOR["AD"], edgecolors="none", zorder=5)
     x, y = xy_of(Z["NL71_heads"], nx)
     ax.scatter(x, y, marker=ps.MARKER["NL71"], s=8.0, color=ps.COLOR["NL71"], edgecolors="0.15", linewidths=0.35, zorder=6)
+    if extra:
+        x, y = xy_of(Z["HN_heads"], nx)
+        ax.scatter(x, y, marker=ps.MARKER["HN"], s=10.0, color=ps.COLOR["HN"], edgecolors="0.15", linewidths=0.35, zorder=6)
     x, y = xy_of(Z["mapped"], nx)
     ax.scatter(x, y, marker="o", s=9.0, color="k", edgecolors="w", linewidths=0.35, zorder=7)
     wr, wc, n = WINDOW
@@ -109,7 +117,11 @@ def figure_c(dom: dict[str, Any], g: np.ndarray, fr: dict[str, Any], Z: Any, hd:
     S = hd["surfaces"]
     hs = [Line2D([], [], marker="o", ls="none", ms=3.0, mfc="k", mec="w", mew=0.35), Line2D([], [], marker=ps.MARKER["AD"], ls="none", ms=2.7, mfc=ps.COLOR["AD"], mec="none"),
           Line2D([], [], marker=ps.MARKER["NL71"], ls="none", ms=2.9, mfc=ps.COLOR["NL71"], mec="0.15", mew=0.35), Line2D([], [], color="0.25", lw=0.6, ls=(0, (4, 2.5)))]
-    fig.legend(hs, [f"Mapped heads ({hd['n_mapped']})", f"AD heads ({S['AD']['n_heads']})", f"Nonlinear split heads ({S['NL71']['n_heads']})", "Study area"], loc="lower center", ncol=4, frameon=False,
+    labs = [f"Mapped heads ({hd['n_mapped']})", f"AD heads ({S['AD']['n_heads']})", f"Nonlinear split heads ({S['NL71']['n_heads']})", "Study area"]
+    if extra:
+        hs.insert(3, Line2D([], [], marker=ps.MARKER["HN"], ls="none", ms=3.2, mfc=ps.COLOR["HN"], mec="0.15", mew=0.35))
+        labs.insert(3, f"{NAME_HN} heads ({S['HN']['n_heads']})")
+    fig.legend(hs, labs, loc="lower center", ncol=3 if two_rows else len(hs), frameon=False,
                fontsize=ps.PT_LABEL, bbox_to_anchor=(0.5, 0.0), borderpad=0.2, handletextpad=0.4, columnspacing=1.2, handlelength=1.6)
     files = ps.save(fig, FIG_DIR, pdf_dir, stem)
     plt.close(fig)
@@ -153,6 +165,47 @@ def figure_s(dom: dict[str, Any], g: np.ndarray, fr: dict[str, Any], Z: Any, hd:
     files = ps.save(fig, FIG_DIR, pdf_dir, "fig_pub_S_heads_map_2x2")
     plt.close(fig)
     return {"files": files, "size_cm": [ps.W2 / ps.CM, fig_h / ps.CM]}
+
+
+def figure_s23(dom: dict[str, Any], g: np.ndarray, fr: dict[str, Any], Z: Any, hd: dict[str, Any], pdf_dir: str) -> dict[str, Any]:
+    """Paste a35-11: the supplement as 2 x 3 (real landscape, AD, linear split, nonlinear split, Hergarten's fix with nonlinear
+    creep, legend). Each map as figure_s; the counts are in a strip above each map."""
+    from matplotlib.lines import Line2D
+    from scipy.ndimage import binary_dilation
+    nx, ny = fr["nx"], fr["ny"]
+    gap, strip = 0.25 * ps.CM, 1.0 * ps.CM
+    pw = (ps.W2 - 2 * gap) / 3
+    ph = pw * fr["h"] / fr["w"]
+    fig_h = 2 * (ph + strip) + gap
+    fig = plt.figure(figsize=(ps.W2, fig_h))
+    col = {"LID": "0.30", "AD": ps.COLOR["AD"], "LS71": ps.COLOR["LS71"], "NL71": ps.COLOR["NL71"], "HN": ps.COLOR["HN"]}
+    names = {"LID": "Real landscape", "AD": "AD model", "LS71": "Linear split model", "NL71": "Nonlinear split model", "HN": NAME_HN}
+    mx, my = xy_of(Z["mapped"], nx)
+    r0, r1, c0, c1 = fr["r0"], fr["r1"], fr["c0"], fr["c1"]
+    for i, k in enumerate(ORDER_ALL):
+        x0, y0 = (i % 3) * (pw + gap), (1 - i // 3) * (ph + strip + gap)
+        ax = fig.add_axes((x0 / ps.W2, y0 / fig_h, pw / ps.W2, ph / fig_h))
+        base_map(ax, g, fr, i == 0)
+        mask = np.unpackbits(Z[f"{k}_mask_bits"])[: ny * nx].reshape(ny, nx).astype(bool)[r0:r1, c0:c1]
+        mask = binary_dilation(mask, iterations=1)                 # 3 m wide, as figure_s
+        rgba = np.zeros(mask.shape + (4,))
+        rgba[mask] = matplotlib.colors.to_rgba(col[k])
+        ax.imshow(rgba, extent=(c0, c1, r1, r0), interpolation="nearest", zorder=2, rasterized=True)
+        x, y = xy_of(Z[f"{k}_heads"], nx)
+        ax.scatter(x, y, marker=ps.MARKER[k], s=7.5 if k != "HN" else 9.0, color=col[k], edgecolors="w", linewidths=0.25, zorder=5)
+        ax.scatter(mx, my, marker="o", s=8.0, color="k", edgecolors="w", linewidths=0.35, zorder=7)
+        s_ = hd["surfaces"][k]
+        q = s_["rates"]["50"]
+        ty = (y0 + ph + strip - 0.08 * ps.CM) / fig_h
+        fig.text(x0 / ps.W2, ty, "ABCDE"[i], ha="left", va="top", fontsize=ps.PT_PANEL, fontweight="bold")
+        fig.text((x0 + 0.38 * ps.CM) / ps.W2, ty - 0.012 * ps.CM / fig_h, f"{names[k]}\n{s_['n_heads']} heads; {q['mapped_hit']} of {hd['n_mapped']} mapped heads\nhave one within 50 m", ha="left", va="top", fontsize=ps.PT_LABEL, linespacing=1.2)
+    hs = [Line2D([], [], marker="o", ls="none", ms=2.9, mfc="k", mec="w", mew=0.35)] + [Line2D([], [], marker=ps.MARKER[k], ls="-", lw=0.8, color=col[k], ms=2.8 if k != "HN" else 3.1, mfc=col[k], mec="w", mew=0.25) for k in ORDER_ALL] + \
+         [Line2D([], [], color="0.25", lw=0.6, ls=(0, (4, 2.5)))]
+    labs = [f"Mapped heads ({hd['n_mapped']})", "Real landscape: heads and network", "AD model", "Linear split model", "Nonlinear split model", NAME_HN, "Study area"]
+    fig.legend(hs, labs, loc="center left", ncol=1, frameon=False, fontsize=ps.PT_LABEL, bbox_to_anchor=((2 * (pw + gap) + 0.5 * ps.CM) / ps.W2, 0.5 * ph / fig_h), borderpad=0.2, handletextpad=0.6, labelspacing=0.75, handlelength=2.0)
+    files = ps.save(fig, FIG_DIR, pdf_dir, "fig_pub_S_heads_map_2x3" + SUF)
+    plt.close(fig)
+    return {"files": files, "size_cm": [ps.W2 / ps.CM, fig_h / ps.CM], "panel_cm": [pw / ps.CM, ph / ps.CM]}
 
 
 def line_profile(Zw: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -315,6 +368,119 @@ def finish_d(pending: tuple, labels_xy: dict[str, tuple[float, float, str, str]]
     return files
 
 
+def figure_d5(dom: dict[str, Any], Zs: dict[str, np.ndarray], pdf_dir: str, stem: str) -> dict[str, Any]:
+    """Paste a35-11: Figure D with a fifth 3D panel (Hergarten's fix with nonlinear creep). The window, view, light, terrain colors,
+    own color range per panel, shared box and compression rule are figure_d's (mode "terrain"). Layout: 3D panels in two rows
+    (three, then two), the profile with every surface beside them, the true-scale profile below."""
+    from matplotlib.colors import LightSource, Normalize
+    wr, wc, n = WINDOW
+    order = ORDER_ALL
+    name = NAME | {"HN": "Hergarten's fix,\nnonlinear creep"}
+    W = {k: Zs[k][wr:wr + n, wc:wc + n].astype(float) for k in order}
+    assert all(np.isfinite(v).all() for v in W.values())
+    ls = LightSource(315.0, 45.0)
+    yy, xx = np.indices((101, 101))
+    hsd = ls.hillshade(40.0 - 0.01 * ((yy - 50.0) ** 2 + (xx - 50.0) ** 2), vert_exag=1.0, dx=1.0, dy=1.0)
+    assert hsd[10:40, 10:40].mean() > hsd[60:90, 60:90].mean(), "the light is not from the northwest"
+    relief = {k: float(W[k].max() - W[k].min()) for k in order}
+    comp = {k: max(1.0, relief[k] / (Z_CAP * n)) for k in order}
+    H = {k: (W[k] - W[k].min()) / comp[k] for k in order}
+    zbox = 1.02 * Z_CAP * n
+    cmap = plt.get_cmap("terrain")
+    norms = {k: Normalize(float(W[k].min()), float(W[k].max())) for k in order}
+    L = D5
+    c = ps.CM
+    fw, fh = ps.W2, L["fh"] * c
+    fig = plt.figure(figsize=(fw, fh))
+    X, Y = np.meshgrid(np.arange(n) + 0.5, n - (np.arange(n) + 0.5))
+    d, zl = line_profile(W["LID"])
+    cw = fw / 3
+    a = L["side"] * c
+    for i, k in enumerate(order):
+        col, row = i % 3, i // 3
+        ytop = fh - (0.12 + row * L["row"]) * c
+        yc = ytop - L["centre"] * c
+        ax = fig.add_axes(((col * cw + L["x"] * c) / fw, (yc - a / 2) / fh, a / fw, a / fh), projection="3d", computed_zorder=False)
+        ax.patch.set_alpha(0.0)
+        rgb = ls.shade(W[k], cmap=cmap, norm=norms[k], vert_exag=1.0 / comp[k], dx=1.0, dy=1.0, blend_mode="soft")
+        sf = ax.plot_surface(X, Y, H[k], facecolors=rgb[:-1, :-1], rstride=1, cstride=1, linewidth=0, antialiased=False, shade=False)
+        sf.set_rasterized(True)
+        sf.set_clip_on(False)
+        ax.set_xlim(0, n)
+        ax.set_ylim(0, n)
+        ax.set_zlim(0.0, zbox)
+        ax.set_box_aspect((1.0, 1.0, zbox / n), zoom=L["zoom"])
+        ax.view_init(elev=VIEW[0], azim=VIEW[1])
+        ax.set_axis_off()
+        if k == "LID":
+            (ra, ca), (rb, cb) = LINE
+            t = d / d[-1]
+            lx, ly = ca + (cb - ca) * t + 0.5, n - (ra + (rb - ra) * t + 0.5)
+            lz = zl - W["LID"].min() + 2.0
+            ax.plot(lx, ly, lz, color="w", lw=1.6, zorder=10, clip_on=False)
+            ax.plot(lx, ly, lz, color="k", lw=0.8, zorder=11, clip_on=False)
+            ax.plot([300.0, 400.0], [-14.0, -14.0], [float(H[k][-1, 350])] * 2, color="k", lw=1.2, solid_capstyle="butt", zorder=12, clip_on=False)
+            ax.text(350.0, -55.0, float(H[k][-1, 350]), "100 m", ha="center", va="top", fontsize=ps.PT_TICK, zorder=12)
+        fig.text((col * cw + 0.15 * c) / fw, ytop / fh, "ABCDE"[i], fontsize=ps.PT_PANEL, fontweight="bold", ha="left", va="top")
+        note = f"\nheight compressed {comp[k]:.1f}× to fit" if comp[k] > 1.0 else ""
+        fig.text((col * cw + 0.55 * c) / fw, (ytop - 0.02 * c) / fh, f"{name[k]}\nrelief {relief[k]:,.0f} m{note}", fontsize=ps.PT_LABEL, ha="left", va="top", linespacing=1.15)
+        cax = fig.add_axes(((col * cw + L["bar_x"] * c) / fw, (yc + L["bar_dy"] * c - 0.5 * L["bar_h"] * c) / fh, 0.1 * c / fw, L["bar_h"] * c / fh))
+        cb_ = fig.colorbar(matplotlib.cm.ScalarMappable(norm=norms[k], cmap=cmap), cax=cax)
+        cb_.outline.set_linewidth(ps.LW_AXIS)
+        lo, hi = norms[k].vmin, norms[k].vmax
+        cb_.set_ticks([lo, 0.5 * (lo + hi), hi])
+        cb_.ax.set_yticklabels([f"{v:,.0f}" for v in (lo, 0.5 * (lo + hi), hi)])
+        cb_.ax.tick_params(labelsize=ps.PT_TICK, width=ps.LW_AXIS, length=1.6, pad=1.2)
+        cb_.ax.set_title("m", fontsize=ps.PT_TICK, pad=2.0)
+
+    # ---- the profiles: every surface (F, in the sixth cell), and the lowest 250 m at true scale (G, below)
+    prof = {k: line_profile(W[k])[1] for k in order}
+    z0 = float(prof["LID"].min())
+    P = {k: prof[k] - z0 for k in order}
+    ytop = fh - (0.12 + L["row"]) * c
+    fx, fwid, fhgt = 2 * cw + 1.75 * c, cw - 1.95 * c, L["f_h"] * c
+    fy = ytop - L["f_top"] * c - fhgt
+    ax1 = fig.add_axes((fx / fw, fy / fh, fwid / fw, fhgt / fh))
+    for k in ("AD", "LS71", "NL71", "HN", "LID"):
+        ax1.plot(d, P[k], color=ps.COLOR[k], lw=ps.LW_DATA, zorder=6 if k == "LID" else 5)
+    y_top = 1.04 * float(P["AD"].max())
+    ax1.axhspan(0.0, 250.0, color="0.88", zorder=1, lw=0)
+    ax1.set_xlim(0.0, d[-1])
+    ax1.set_ylim(0.0, y_top)
+    ax1.set_xlabel("Distance along the line (m)")
+    ax1.set_ylabel("Elevation above the lowest\nlidar point on the line (m)")
+    ax1.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _p: f"{v:,.0f}"))
+    ax1.text(0.5 * d[-1], float(np.interp(0.5 * d[-1], d, P["AD"])) - 0.035 * y_top, "AD", color=ps.COLOR["AD"], ha="left", va="top", fontsize=ps.PT_LABEL)
+    ax1.text(0.5 * d[-1], 250.0 + 0.03 * y_top, "all other surfaces\n(lowest 250 m, in G)", color="0.2", ha="center", va="bottom", fontsize=ps.PT_LABEL, linespacing=1.1)
+    fig.text((2 * cw + 0.15 * c) / fw, ytop / fh, "F", fontsize=ps.PT_PANEL, fontweight="bold", ha="left", va="top")
+    w2 = L["g_w"] * c
+    h2 = w2 * 250.0 / d[-1]
+    gx, gy = L["g_x"] * c, 0.85 * c
+    ax2 = fig.add_axes((gx / fw, gy / fh, w2 / fw, h2 / fh))
+    for k in ("LS71", "NL71", "HN", "LID"):
+        ax2.plot(d, P[k], color=ps.COLOR[k], lw=ps.LW_DATA, zorder=6 if k == "LID" else 5)
+    ax2.set_xlim(0.0, d[-1])
+    ax2.set_ylim(0.0, 250.0)
+    ax2.set_xlabel("Distance along the line (m)")
+    ax2.set_ylabel("Elevation above the lowest\nlidar point on the line (m)")
+    ax2.text(0.99, 0.97, "Lowest 250 m, true scale (no vertical exaggeration)", transform=ax2.transAxes, ha="right", va="top", fontsize=ps.PT_LABEL, color="0.2")
+    fig.text((gx - 1.3 * c) / fw, (gy + h2) / fh, "G", fontsize=ps.PT_PANEL, fontweight="bold", ha="left", va="center")
+    names = {"LID": "Lidar", "LS71": "Linear split", "NL71": "Nonlinear split", "HN": NAME_HN}
+    for k, (x, y, ha, va, rot) in LABELS_G.items():
+        ax2.text(x, y, names[k], color=ps.COLOR[k], ha=ha, va=va, rotation=rot, fontsize=ps.PT_LABEL)
+    files = ps.save(fig, FIG_DIR, pdf_dir, stem)
+    plt.close(fig)
+    rec = {"files": files, "size_cm": [fw / c, fh / c], "window": list(WINDOW), "height_compression": comp, "color_bar_range_m": {k: [float(W[k].min()), float(W[k].max())] for k in order}, "relief_m": relief, "box_height_m": zbox,
+           "view": {"elev": VIEW[0], "azim": VIEW[1]}, "line_length_m": float(d[-1]), "lowest_lidar_point_m": z0, "range_above_lowest_lidar_m": {k: [float(P[k].min()), float(P[k].max())] for k in order},
+           "relief_on_line_m": {k: float(P[k].max() - P[k].min()) for k in order}, "true_scale_panel_cm": [w2 / c, h2 / c]}
+    return rec
+
+
+# figure_d5's layout in cm (set after looking at the render) and the direct labels of panel G
+D5 = {"fh": 16.9, "row": 5.1, "side": 4.2, "x": 0.1, "centre": 2.8, "zoom": 1.08, "bar_x": 4.55, "bar_dy": 0.0, "bar_h": 1.5, "f_top": 1.1, "f_h": 2.7, "g_w": 9.6, "g_x": 4.6}
+LABELS_G = {"LID": (100.0, 46.0, "center", "top", 0.0), "LS71": (108.0, 104.0, "center", "bottom", 0.0), "NL71": (300.0, 27.5, "center", "center", 13.0), "HN": (460.0, 79.0, "right", "bottom", 0.0)}
+
+
 def main() -> None:
     from a24_common import load_box
     from a35_compute import surfaces
@@ -325,6 +491,9 @@ def main() -> None:
     pdf_dir = os.path.dirname(out_path("pub", "x"))
     dom = load_box()
     info: dict[str, Any] = {"font": font}
+    if WITH:
+        with_hergarten(dom, info, pdf_dir, t0)
+        return
     if "--d-only" not in sys.argv:
         Z = np.load(out_path("heads", "heads.npz"))
         hd = load_json(out_path("heads", "heads.json"))
@@ -345,6 +514,33 @@ def main() -> None:
         print("D", json_ready(out["rec"]), f"[{time.time() - t0:.0f} s]", flush=True)
     old = load_json(out_path("pub", "pub_map3d.json")) if os.path.exists(out_path("pub", "pub_map3d.json")) else {}
     dump(json_ready(old | info), out_path("pub", "pub_map3d.json"))
+
+
+def with_hergarten(dom: dict[str, Any], info: dict[str, Any], pdf_dir: str, t0: float) -> None:
+    """Paste a35-11: Figure C, the supplement (2 x 3) and Figure D with Hergarten's fix with nonlinear creep added. The originals'
+    files are not written."""
+    from a35_compute import surfaces
+    from a35j_hergarten import hergarten_surface
+    hn = np.load(out_path("hergarten", "hn.npz"))
+    hnj = load_json(out_path("hergarten", "hn.json"))
+    if "--d-only" not in sys.argv:
+        Z = dict(np.load(out_path("heads", "heads.npz"))) | {"HN_heads": hn["HN_heads"], "HN_mask_bits": hn["HN_mask_bits"]}
+        hd = load_json(out_path("heads", "heads.json"))
+        hd["surfaces"]["HN"] = {"n_heads": hnj["heads"]["n_heads"], "rates": hnj["heads"]["rates"]}
+        g = muted_hillshade(dom)
+        fr = map_frame(dom)
+        info["C"] = figure_c(dom, g, fr, Z, hd, 11.4 * ps.CM, "fig_pub_C_heads_map" + SUF, pdf_dir, extra=True)
+        info["C_wide"] = figure_c(dom, g, fr, Z, hd, ps.W2, "fig_pub_C_heads_map_wide" + SUF, pdf_dir, extra=True)
+        info["S"] = figure_s23(dom, g, fr, Z, hd, pdf_dir)
+        info["heads_50"] = {k: {"n_heads": hd["surfaces"][k]["n_heads"], "mapped_hit": hd["surfaces"][k]["rates"]["50"]["mapped_hit"]} for k in ORDER_ALL}
+        print("maps", info["C"]["size_cm"], info["C_wide"]["size_cm"], info["S"], info["heads_50"], f"[{time.time() - t0:.0f} s]", flush=True)
+    if "--map-only" not in sys.argv:
+        Zs = surfaces(dom) | {"HN": hergarten_surface(dom)[0]}
+        info["D"] = figure_d5(dom, Zs, pdf_dir, "fig_pub_D_landscapes" + SUF)
+        print("D", json_ready(info["D"]), f"[{time.time() - t0:.0f} s]", flush=True)
+    name = f"pub_map3d{SUF}.json"
+    old = load_json(out_path("pub", name)) if os.path.exists(out_path("pub", name)) else {}
+    dump(json_ready(old | info), out_path("pub", name))
 
 
 LABELS_E = {"LID": (100.0, 46.0, "center", "top"), "LS71": (108.0, 104.0, "center", "bottom"), "NL71": (100.0, 74.0, "center", "bottom")}

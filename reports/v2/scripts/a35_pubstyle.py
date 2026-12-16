@@ -19,8 +19,8 @@ W1, W2 = 8.7 * CM, 17.8 * CM
 PT_AXIS, PT_TICK, PT_LABEL, PT_PANEL = 7.0, 6.0, 6.5, 8.0
 LW_AXIS, LW_DATA, LW_WHISKER, CAP = 0.5, 1.0, 0.75, 1.6
 FONTS = ("Arial", "Helvetica", "Liberation Sans", "DejaVu Sans")
-COLOR = {"LID": "0.0", "LID_heads": "0.40", "NL71": "#009E73", "LS71": "#0072B2", "AD": "#D55E00"}
-MARKER = {"LID": "D", "NL71": "s", "LS71": "o", "AD": "^"}
+COLOR = {"LID": "0.0", "LID_heads": "0.40", "NL71": "#009E73", "LS71": "#0072B2", "AD": "#D55E00", "HN": "#CC79A7"}   # HN: Hergarten's fix, nonlinear creep (paste a35-11)
+MARKER = {"LID": "D", "NL71": "s", "LS71": "o", "AD": "^", "HN": "h"}
 DPI = 600
 
 

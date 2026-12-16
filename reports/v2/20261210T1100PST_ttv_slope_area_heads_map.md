@@ -27,6 +27,8 @@ The four surfaces are those of the scorecard report's section 3.4, all at K₀ a
 
 **Added 10 December, 14:00 PST (Steve's request after paste a35-10).** Section 17: each surface's 3D elevation field as its own figure, at true vertical scale, nothing compressed.
 
+**Added 16 December, 14:50 PST (paste a35-11).** New section 18: Hergarten's fix with nonlinear creep (Addendum 37's 1 m surface, A_c = 5,000 m², S_c 0.50) added to Figures A, B, C, D and the supplement map, as new files with the suffix `_with_hergarten`. No solve; every earlier figure file is unchanged. Below 10⁴ m² its slope–area medians are within 1.14 × of the lidar's; it has 59 heads, 23 of 67 mapped heads within 50 m, F 0.37; its heads sit on a network it was given (lidar area ≥ A_c), so the head scores are partly by construction.
+
 ## 1. Summary
 
 - **SA-1 holds.** Below 10⁴ m² the nonlinear split model's binned median slopes differ from the lidar's by a median factor of 1.16, the linear split model's by 1.39 (table numbers 0.064 and 0.142 in log10).
@@ -576,6 +578,127 @@ At true scale the AD surface is a single steep face, 1,658 m of relief over 400 
 4. Each label carries the relief and "true vertical scale". No panel letters, since these are separate files.
 5. Earlier Figure D files are kept unchanged. PDFs and grayscale previews are in the run directory's `pub/` only; the grayscale previews were written but not looked at one by one (same color map as section 16, where elevation is not readable in grayscale).
 6. Code `a35i_pub_3d_single.py`; numbers in `pub/pub_3d_single.json`. Job 55441125 failed in 43 s (the starting zoom was 1.54 times too large, which put the AD surface outside the 26 cm measuring square; the starting zoom was corrected); job 55441288 ran in about 2 min on 2 CPUs. Total under 0.1 core-hour.
+
+## 18. Paste a35-11: Hergarten's fix with nonlinear creep added to the paper figures
+
+Scripts `reports/v2/scripts/a35j_hergarten.py` (the measures) and `a35g_pub.py`, `a35h_pub_map3d.py` run with `--with-hergarten` (the figures; without the switch they write the earlier files as before). Style `a35_pubstyle.py`. Output `<run>/hergarten/` and `<run>/pub/`. No solve. No earlier figure file was written or changed.
+
+**The surface.** Addendum 37's 1 m surface for Hergarten's fix with nonlinear creep, A_c = 5,000 m², `solve2/H5000_dx1_last.npz`. The script stops unless the record beside it says: status done, target reached, last step accepted at S_c 0.50 by the direct solver in job 56066561 (paste a37-4), and U, K₀, m and D equal to the Addendum 35 values. All of these hold (U 65 m/Myr, K₀ = U/4.859, m 0.33, D 0.004643 m²/yr, S_c 0.50; 26 Newton iterations, residual 8 × 10⁻¹⁴, 81 cells at the slope limit). The surface lies on the Addendum 35 lattice and is finite on exactly the domain's cells. Its channel cells are the 26,279 domain cells where the lidar's area is at least A_c.
+
+Plain name everywhere: "Hergarten's fix, nonlinear creep". Symbol: reddish purple (#CC79A7), hexagons, solid line.
+
+### 18.1 The numbers
+
+**Slope against area (Figure A).** Same steps as section 3 on the 2 m-smoothed surface (`a35_compute`'s functions; the stored lidar bins were recomputed first and are reproduced exactly).
+
+| surface | below 10⁴ m²: median factor from the lidar | at or above 10⁴ m² | bins where the model's median is above the lidar's |
+|---|---|---|---|
+| AD model | 7.28 × (37 bins) | 30.4 × (18 bins) | 55 of 55 |
+| Linear split model | 1.39 × (37 bins) | 1.26 × (20 bins) | 45 of 57 |
+| Nonlinear split model | 1.16 × (37 bins) | 1.25 × (21 bins) | 25 of 58 |
+| **Hergarten's fix, nonlinear creep** | **1.14 ×** (37 bins; 0.056 in log10) | **1.26 ×** (21 bins; 0.101) | 36 of 58 |
+
+On the unsmoothed 1 m surface its factors are 1.19 × below and 1.19 × above 10⁴ m² (nonlinear split 1.25 and 1.35). Its line has the dip near 350 to 450 m² that the nonlinear split model has (0.29 against 0.40 at 180 m²). Between 10⁴ and 10⁵ m² it lies above both split models and above the lidar in most bins.
+
+**Heads against the 67 mapped heads (the scorecard's Table 8 form).** Rule and scale as for the other surfaces: area × slope² at 876 m² on 12 m blocks, applied to the surface itself, heads counted inside the study area, distances along the lidar's flow paths. The first four rows are the stored ones.
+
+| surface | heads | hit rate at 50 m (of 67) | accuracy at 50 m | F at 50 m | hit, accuracy, F at 25 m | hit, accuracy, F at 100 m | all-heads misfit (m) | median pair distance (m) |
+|---|---|---|---|---|---|---|---|---|
+| Real landscape (lidar) | 98 | 0.48 (32) | 0.35 (34) | 0.40 | 0.21, 0.15, 0.18 | 0.64, 0.54, 0.59 | 128 | 81 |
+| AD model | 320 | 0.18 (12) | 0.08 (25) | 0.11 | 0.09, 0.02, 0.04 | 0.31, 0.29, 0.30 | 245 | 152 |
+| Linear split model | 436 | 0.45 (30) | 0.14 (59) | 0.21 | 0.21, 0.05, 0.08 | 0.72, 0.42, 0.53 | 214 | 117 |
+| Nonlinear split model | 45 | 0.19 (13) | 0.29 (13) | 0.23 | 0.10, 0.16, 0.12 | 0.42, 0.64, 0.51 | 232 | 119 |
+| **Hergarten's fix, nonlinear creep** | **59** | **0.34 (23)** | **0.41 (24)** | **0.37** | 0.09, 0.10, 0.10 | 0.58, 0.69, 0.63 | 157 | 78 |
+
+The misfit pairs each head of the larger set with its nearest in the other, as in the scorecard: from the mapped heads for the nonlinear split model and Hergarten's fix (fewer than 67 heads), from the surface's heads for the other three.
+
+**Heads read at their 12 m block, unsnapped (Table 6's reading; Figure B).**
+
+| heads | number | drainage area (m²): 25th, median, 75th | slope (m/m): 25th, median, 75th | share of the field heads' density enclosed by the contour through the median |
+|---|---|---|---|---|
+| Real landscape's own heads | 98 | 3,600, 5,112, 7,632 | 0.38, 0.46, 0.54 | 35 % |
+| Nonlinear split model | 45 | 5,184, 5,616, 6,120 | 0.41, 0.43, 0.44 | 37 % |
+| Linear split model | 436 | 1,008, 1,296, 1,728 | 0.90, 0.99, 1.09 | 90 % |
+| AD model, area × slope² rule | 320 | 288, 720, 1,008 | 1.05, 1.27, 2.89 | 99.5 % |
+| AD model, Péclet rule | 306 | 864, 1,296, 1,872 | 1.62, 2.03, 3.63 | above 99.9 % |
+| **Hergarten's fix, nonlinear creep** | **59** | **5,904, 6,480, 7,416** | **0.37, 0.40, 0.42** | **36 %** |
+
+All 59 of its heads read at or above A_c = 5,000 m², and 93 % are within a factor of two of it.
+
+**Figure D.** Relief in the 400 m window is 127 m (lidar 169, linear split 114, nonlinear split 94, AD 1,658). Color bar 108 to 234 m. Along the profile line it lies 36 to 75 m above the lowest lidar point, with 39 m of relief on the line (lidar 58, linear split 80, nonlinear split 48, AD 307).
+
+### 18.2 The figures and their captions
+
+New files in `reports/v2/figures/a35/` (600 dpi; PDFs and grayscale previews of the same names in `<run>/pub/`, not committed):
+
+| figure | file | size (cm) |
+|---|---|---|
+| A and B, two columns | `fig_pub_AB_with_hergarten.png` | 17.8 × 7.6 |
+| A alone | `fig_pub_A_slope_area_with_hergarten.png` | 8.7 × 7.4 |
+| B alone | `fig_pub_B_field_heads_with_hergarten.png` | 8.7 × 7.4 |
+| C | `fig_pub_C_heads_map_with_hergarten.png` | 11.4 × 11.5 |
+| C, wide | `fig_pub_C_heads_map_wide_with_hergarten.png` | 17.8 × 17.1 |
+| Supplement, 2 × 3 | `fig_pub_S_heads_map_2x3_with_hergarten.png` | 17.8 × 13.0 |
+| D | `fig_pub_D_landscapes_with_hergarten.png` | 17.8 × 16.9 |
+
+![Figures A and B with Hergarten's fix](figures/a35/fig_pub_AB_with_hergarten.png)
+
+**Figure A.** As section 14.1, with one line added: Hergarten's fix with nonlinear creep (reddish purple). Below 10⁴ m² its median is within a factor of 1.14 of the lidar's (nonlinear split 1.16, linear split 1.39, AD 7.3 times higher). Hergarten's fix channels where A ≥ A_c on the lidar routing; the split models use their own networks; parameters are identical.
+
+**Figure B.** As section 14.1, with one marker added: Hergarten's fix with nonlinear creep (reddish purple hexagon, n = 59; median 6,480 m² and 0.40). The dashed line is its A_c = 5,000 m². A_c was chosen near the field heads' area, so its match in area is partly by construction. Hergarten's fix channels where A ≥ A_c on the lidar routing; the split models use their own networks; parameters are identical.
+
+![Figure C with Hergarten's fix](figures/a35/fig_pub_C_heads_map_with_hergarten.png)
+
+**Figure C.** As section 15.1, with the 59 heads of Hergarten's fix with nonlinear creep added (reddish purple hexagons). Within 50 m along the flow paths, 23 mapped heads have one of them (AD 12, nonlinear split 13). Hergarten's fix channels where A ≥ A_c on the lidar routing; the split models use their own networks; parameters are identical.
+
+![Supplement, 2 x 3](figures/a35/fig_pub_S_heads_map_2x3_with_hergarten.png)
+
+**Supplement.** Each surface's channel heads and network under the same head rule. (A) the real landscape, (B) the AD model, (C) the linear split model, (D) the nonlinear split model, (E) Hergarten's fix with nonlinear creep. Symbols are the surface's heads inside the study area and lines its network; black circles are the 67 mapped heads. Counts above the panels: 98 heads and 32 of 67; 320 and 12; 436 and 30; 45 and 13; 59 and 23. Hergarten's fix channels where A ≥ A_c on the lidar routing; the split models use their own networks; parameters are identical.
+
+![Figure D with Hergarten's fix](figures/a35/fig_pub_D_landscapes_with_hergarten.png)
+
+**Figure D.** (A to E) The same 400 m window of the lidar, the AD model, the linear split model, the nonlinear split model and Hergarten's fix with nonlinear creep, seen from the south-east and lit from the northwest. Each panel is colored by its own elevation range (color bars in meters). All but AD are at true vertical scale; relief in the window is 169, 114, 94 and 127 m. The AD surface has 1,658 m of relief and its height is compressed 6.9× to fit. (F) Elevation along the line drawn in A (465 m), all five surfaces, in meters above the lowest lidar point on the line. (G) The lowest 250 m of F with no vertical exaggeration. Hergarten's fix channels where A ≥ A_c on the lidar routing; the split models use their own networks; parameters are identical.
+
+### 18.3 Where this is weak
+
+1. **Its heads sit on a network it was given.** Hergarten's fix was solved with channels fixed where the lidar's area is at least 5,000 m². The head rule then finds the upper ends of the valleys that network cut. 45 of its 59 heads are on cells whose lidar area is at least A_c. So its hit rate and accuracy against the mapped heads measure mostly how well "lidar area ≥ 5,000 m²" locates the mapped heads, not something the model produced. The split models make their own networks. The caption sentence says this; the F of 0.37 should not be read as the model beating the split models at finding heads.
+2. **Area in Figure B is by construction**, as the caption says. The slope (0.40) is not prescribed.
+3. **The nonlinear split model's row uses its minimum-area cut; this row does not.** With the same cut (983 m²) applied to Hergarten's network, it has 49 heads, hit rate 0.34 (23), accuracy 0.47, F 0.40. I used the rule without the cut, as for AD and the linear split model, because the cut belongs to the nonlinear split model.
+4. **One A_c, one surface.** A_c = 10,000 m² at 1 m did not reach S_c 0.50 (Addendum 37) and is not here.
+5. **The 2 m smoothing favors the smooth model surfaces slightly**: at 1 m the factors below 10⁴ m² are 1.19 (Hergarten) and 1.25 (nonlinear split); the order is the same.
+
+### 18.4 The check at final size
+
+I rendered every figure and looked at each one (A, B and the two-column AB; C at both widths; the supplement; D), and at the grayscale preview of AB.
+
+- **A:** the new line runs between the lidar and the nonlinear split lines below 100 m², so its label could not sit there. It is under the channel bracket with a thin leader to the line. No label touches a line.
+- **B:** the hexagon, the nonlinear model's square and the real landscape's diamond overlap, because the three medians nearly coincide; all three stay visible. The label is to the right of the density, in the marker's color, with no leader. The A_c line passes through the real landscape's diamond (5,112 against 5,000 m²).
+- **C:** hexagons, squares and triangles are distinct at both widths. At 11.4 cm the key takes two rows.
+- **Supplement:** the counts are in a strip above each map (three lines) so they cover nothing; the key is in the sixth cell.
+- **D:** five panels in one row were too small and the color-bar labels were cut, so the 3D panels are in two rows (three, then two) and are larger than in section 16 (4.2 cm across, 3.6 cm before). The profile with all five surfaces is in the sixth cell (F) and the true-scale profile is below (G, 9.6 cm wide, 8.0 cm before). AD's compression note moved into its title. In G the nonlinear split label is tilted to fit between its line and the lidar's.
+- **Grayscale:** reddish purple prints lighter (0.56) than the other three model colors (0.37 to 0.48), so its line is the palest in A; it still crosses the others near 10⁴ m² and is told apart there by its label only, as noted in section 14.3.
+- Nothing is smaller than 6 pt.
+
+**Choices.**
+
+1. This is section 18; the paste did not give a number. The earlier files were not redrawn: without the switch the two figure scripts take the same code path as before.
+2. `a35g_pub.py` and `a35h_pub_map3d.py` gained a `--with-hergarten` switch instead of being copied, so the added drawings use the originals' code. `a35_pubstyle.py` gained the color and the marker. Figure D with five panels is a new function (`figure_d5`) with the same window, view, light, color map, shared box and compression rule as `figure_d`.
+3. Heads: the rule on the surface itself with no minimum-area cut (weakness 3).
+4. Figure B's A_c label is "Hergarten's A_c" as asked; the line is in the model's color.
+5. The supplement's file is `fig_pub_S_heads_map_2x3_with_hergarten.png` (the 2 × 2 file keeps its name and content).
+6. Figure D's profile panels are lettered F and G (they were both E); the profile's y-axis label is the same in both.
+7. Label positions were set by hand after looking at the renders.
+
+**Jobs.** Partition `serc`, 2 CPUs each, 24 GB asked. Guard 3 core-hours; used 0.34.
+
+| job | what | state | elapsed | core-seconds | estimate, limit |
+|---|---|---|---|---|---|
+| 56098290 | `a35j_hergarten.py` (surface checks, slope–area, heads, distances, readings) | completed | 2 min 34 s | 308 | 4 min, 10 min |
+| 56098713 | all figures, first render | completed | 2 min 29 s | 298 | 5 min, 12 min |
+| 56099168 | redraw: labels in A and B, supplement titles, Figure D in two rows | completed | 2 min 26 s | 292 | 3 min, 12 min |
+| 56099482 | redraw: label in B, Figure D row sizes and profile labels | completed | 2 min 37 s | 314 | 3 min, 12 min |
+
+**The paste, as given (planner, 16 December).** "Paste a35-11 (planner, 16 Dec): add Hergarten's fix with nonlinear creep to the paper figures. No new solves. Surface: Addendum 37's 1 m surface for Hergarten's fix with nonlinear creep, A_c = 5,000 m², S_c 0.50 […]. Plain name in every figure and table: "Hergarten's fix, nonlinear creep". Symbol: Okabe-Ito reddish purple #CC79A7, hexagons, solid line. Keep every A35 figure file as it is. Make new files with the suffix _with_hergarten, using a35_pubstyle.py and the same scripts and measures as the originals. […] Render and look at every figure; say so. Report as a new section of the A35 report, listing the new files and every number above. Guard 3 core-hours; heavy work (1 m arrays) on a compute node. Commit on v2.3-tiles; never merge or tag. Stop."
 
 ## Appendix A. Run ids and files
 
