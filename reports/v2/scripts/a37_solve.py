@@ -228,8 +228,12 @@ def main() -> None:
         return
 
     def run_one(S_c: float, z_from: np.ndarray, extra: dict[str, Any]) -> tuple[np.ndarray, dict[str, Any], np.ndarray]:
+        # paste a37-4: what is being solved is on record before the solve, so a job ended by its time limit leaves its state
+        rec["in_flight"] = {"S_c": float(S_c), "core_h_used_at_start": led.used(), "job": os.environ.get("SLURM_JOB_ID"), "linear": a.linear} | extra
+        dump(json_ready(rec), json_path)
         z_new, row, cg = solve_step(S_c, z_from)
-        row |= {"S_c": float(S_c), "verdict": verdict(row["converged"], row["rel_residual"], row["mass_rel_error"]), "job": os.environ.get("SLURM_JOB_ID")} | extra
+        rec.pop("in_flight", None)
+        row |= {"linear": a.linear, "S_c": float(S_c), "verdict": verdict(row["converged"], row["rel_residual"], row["mass_rel_error"]), "job": os.environ.get("SLURM_JOB_ID")} | extra
         row["clip_under_1pct"] = bool(row["clip"]["share_excluding"] < CLIP_CONVERGED_SHARE)
         rec["steps"].append(row)
         print(f"{model} {d} m S_c {S_c:.6g}{extra.get('note', '')}: {row['verdict']} (Newton {row['stop_reason']}, {row['n_iter']} it, {row['wall_s']:.0f} s); relative residual {row['rel_residual']:.1e}; mass {row['mass_rel_error']:+.1e}; "
