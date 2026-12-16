@@ -112,6 +112,8 @@ def main() -> None:
     p.add_argument("--start-only", action="store_true")
     p.add_argument("--linear", choices=("direct", "gmres"), default="direct", help="the package's linear solver inside Newton (Hergarten runs)")
     p.add_argument("--sub", default="", help="output subdirectory (default solve for ladder 1, solve2 for ladder 2)")
+    p.add_argument("--item-guard", type=float, default=0.0, help="paste a37-3: core-hour guard of this item alone (its own ledger, --ledger-sub)")
+    p.add_argument("--ledger-sub", default="ledger")
     p.add_argument("--max-rungs", type=int, default=0, help="stop after this many rungs (diagnostics)")
     a = p.parse_args()
     sub = a.sub or ("solve" if a.ladder == 1 else "solve2")
@@ -125,7 +127,8 @@ def main() -> None:
     if a.ladder == 2 and model == "NS" and not a.start_only:
         raise SystemExit("paste a37-2 dropped the control on net_C as it is; use NSmin")
     slurm_record(os.path.dirname(out_path(sub, "x")))
-    led = Ledger(f"{model}_dx{d}")
+    led = Ledger(f"{model}_dx{d}", a.ledger_sub)
+    assert not a.item_guard or a.ledger_sub != "ledger"
     fv = field_values()
     K0, ks = fv["K0"], fv["ks"]
     am = a_min(ks)
@@ -241,6 +244,16 @@ def main() -> None:
 
     def guard_stops(S_c: float) -> bool:
         used = led.used()
+        if a.item_guard:
+            # paste a37-3: the item's own guard; a solve that took as long as the job's previous one must still fit under it
+            mine = [s["wall_s"] for s in rec["steps"] if s.get("job") == os.environ.get("SLURM_JOB_ID")]
+            need = mine[-1] / 3600.0 * led.cpus if mine else 0.0
+            if used + need >= a.item_guard:
+                rec["status"] = "stopped_by_guard"
+                rec["item_guard"] = {"guard_core_h": a.item_guard, "used_core_h": used, "previous_solve_core_h": need, "not_started_S_c": float(S_c)}
+                print(f"GUARD (paste a37-3, {a.item_guard:g} core-h for this item): {used:.2f} core-h used, the previous solve took {need:.2f}; S_c {S_c:.6g} is not started", flush=True)
+                return True
+            return False
         if used >= GUARD_START_CORE_H:
             rec["status"] = "stopped_by_guard"
             print(f"GUARD: {used:.1f} core-h used by all Addendum 37 processes; S_c {S_c:.6g} is not started", flush=True)

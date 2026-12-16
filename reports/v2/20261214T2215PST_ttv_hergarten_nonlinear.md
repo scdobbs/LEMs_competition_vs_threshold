@@ -3,6 +3,8 @@
 Directive `reports/directives/2026-12-14T1045PST_v2_addendum_37_ttv_hergarten_nonlinear_creep.md`, and the planner's paste a37-2 of 14 December (quoted in appendix E). Branch `v2.3-tiles`. Nothing merged, nothing tagged. No package change; no earlier addendum's file changed.
 Run directory: `$GROUP_HOME/lemcvt_results/20261214T185437Z_a37_ttv_hergarten_nonlinear/`.
 
+**Added 16 December (paste a37-3): section 6 has the resumed 1 m run for A_c = 5,000 m², updated Tables 1 and 3 and Figures 1 and 2, and the steepness ratio by drainage-area bin. The resumed run stopped at S_c 0.665, not 0.50. Sections 1 to 5 and the appendices are as delivered on 14 December.**
+
 One site, one parameter set (U = 65 m/Myr, K₀ = U/4.859, m = 0.33, n = 1, D = 0.004643 m²/yr, S_c = 0.50), grids of 1, 2, 4 and 8 m. "Ratio" is the channel steepness of the model surface divided by U/K₀, on study-area cells with A ≥ 10⁴ m², as in Addendum 36.
 
 ## 1. Summary
@@ -138,6 +140,173 @@ Table 1 notes. F-2: the ratio varies by less than 20 % from 1 to 8 m and is with
 - **The control at 2 m has 1.38 % of cells at the slope limit,** over the 1 % line of directive 1.2, though Newton converged.
 - **Coarse-grid gradients go through a resampling to 1 m.** They are comparable across models on one grid; I would not lean on the second decimal.
 - **The steepness measure itself moves by 21 % across grids on the lidar** (0.99, 0.92, 1.04, 1.12), as in Addendum 36.
+
+## 6. Paste a37-3: the 1 m run resumed, and steepness by drainage-area bin (16 December)
+
+Paste a37-3 is quoted in 6.6. Nothing above this section was changed. The updated figures are new files (`fig1_steepness_vs_grid_a37_3.png`, `fig2_hillslopes_a37_3.png`); the 14 December figures are untouched.
+
+### 6.1 Summary
+
+1. **The 1 m run did not reach S_c 0.50.** It stopped at S_c 0.665 when the 20 core-hour guard ended the job, part way through the solve at 0.50. So the 1 m point is still not a result at S_c 0.50, and it stays gray in the figures.
+2. **One step failed at 1 m and passed after one halving.** The step from 0.884 to 0.665 failed in the line search; 0.884 to 0.766 and then 0.766 to 0.665 were accepted. No stop here is a property of the model.
+3. **At S_c 0.665 the 1 m ratio is 1.00** (it was 0.93 at S_c 1.17; the linear version is 0.92). The hillslope gradient is 1.18 × the lidar's (1.49 × at S_c 1.17) and the crest curvature 0.98 ×.
+4. **F-2 and F-5 still cannot be judged.** Printed by the rule at S_c 0.665, both fail (6.3).
+5. **The area bins show the pattern Hergarten describes.** At A_c = 5,000 m², on every grid, the nonlinear runs are below the linear ones in the lowest bin (by 0.11 to 0.26) and above them in the three higher bins (by 0.06 to 0.25).
+6. **Cost: 20.0 core-hours for the solve, 0.25 for the measures.** About half of the 20 produced no accepted surface (6.5).
+
+### 6.2 Item 1: the resumed solve
+
+Estimate printed before the run: 14 to 18 core-hours, with a note that a stop by the guard before 0.50 was possible. It was too low.
+
+**Table 8. Steps of the resumed 1 m run (A_c = 5,000 m², job 55951661).**
+
+| S_c step | from | rung aimed at (step halvings) | verdict | Newton stop | iterations | iterations with GMRES at its cap | relative residual | mass-balance error | cells at the clip | wall time (h) | core-hours used at the end |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0.8837 | 1.175 | 0.8837 (0) | accepted | tolerance | 20 | 13 | 8.4e-13 | +7.7e-12 | none | 3.39 | 3.42 |
+| 0.6647 | 0.8837 | 0.6647 (0) | failed | line search failed | 36 | 13 | 3.4e-02 | −6.8e-03 | none | 5.32 | 8.74 |
+| 0.7664 | 0.8837 | 0.6647 (1) | accepted | tolerance | 16 | 11 | 1.5e-11 | −1.4e-10 | none | 2.59 | 11.33 |
+| 0.6647 | 0.7664 | 0.6647 (0) | accepted | tolerance | 22 | 17 | 2.9e-11 | −3.0e-10 | none | 3.86 | 15.19 |
+| 0.50 | 0.6647 | 0.50 (0) | not finished: the job reached its 20 h limit after 4.8 h in this solve | | | | | | | 4.8 | 20.0 |
+
+- **The guard worked as two rules.** A solve started only if the item's use plus the time of the previous solve was under 20 core-hours; the job's time limit was 20 h on one CPU. The solve at 0.50 started at 15.19 (15.19 + 3.86 = 19.05) and was cut off by the time limit.
+- **The failed step.** From 0.884 straight to 0.665 the line search shortened its step in 30 of 36 iterations, down to 1e-4, and stopped at a relative residual of 3.4e-2. The same rung at 2 m was accepted in 18 iterations. With the step halved, both halves converged with full Newton steps throughout.
+- **The linear solver is at its cap most of the time.** GMRES ran to its limit of 600 inner iterations in 41 of the 58 Newton iterations of the three accepted steps. Those steps are inexact, but the acceptance test is on the true residual, and all three converged to tolerance.
+- **Time per Newton iteration** is now 580 to 630 s. That is slower than the 350 s I noted for the direct solver on this system (section 5). GMRES was the faster choice at large S_c; it no longer is.
+- **The cut-off solve left no record.** The process could not write its end state, so I set the record's status, last accepted S_c and time by hand (`solve2/H5000_dx1.json`, field `item_guard`). The surface at 0.665 was saved when it was accepted.
+
+### 6.3 Item 2: Tables 1 and 3 and Figures 1 and 2 again
+
+Only the first row changed. The other rows are repeated from section 3 so the table reads alone.
+
+**Table 1 (updated).**
+
+| run | role | δ = 1 m | 2 m | 4 m | 8 m | largest ÷ smallest | F-2 | within the lidar's spread (0.92 to 1.12) | relief at 1 m (m) | hillslope gradient ÷ lidar at 1 m | crest curvature ÷ lidar at 1 m | F-5 | cells at the clip at 1 m, excluding those beside a channel or held cell (all cells) | last accepted S_c where a grid stopped early |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hergarten's fix with nonlinear creep, A_c = 5,000 m² | primary | 1.00 (S_c 0.665) | 1.15 | 1.20 | 1.27 | 1.27 | fails (not all grids at S_c 0.50) | no | 263 | 1.18 | 0.98 | fails (at S_c 0.665) | 0.00 % (0.00 %) | 1 m: 0.665 |
+| Hergarten's fix with nonlinear creep, A_c = 10,000 m² | sensitivity (1 m not resumed) | 0.88 (S_c 1.84) | 1.04 | 1.11 | 1.14 | 1.30 | fails (not all grids at S_c 0.50) | no | 313 | 1.90 | 1.01 | fails (at S_c 1.84) | 0.00 % (0.00 %) | 1 m: 1.84 |
+| Nonlinear split model on the lidar's network less its cells under A_min | control | 1.02 | 1.02 | 1.04 | 1.01 | 1.02 | holds | yes | 220 | 0.95 | 0.96 | holds | 0.82 % (0.86 %) |  |
+| Plain AD | reused from Addendum 36, not rerun | 19.9 | 12.3 | 7.37 | 4.55 | 4.37 | fails | no | 7,980 | 9.08 | too few crests (16 cells) | fails |  |  |
+| Hergarten's fix with linear diffusion, A_c = 5,000 m² | reused from Addendum 36, not rerun | 0.92 | 0.97 | 1.02 | 1.10 | 1.19 | holds | no | 333 | 1.94 | 1.02 | fails |  |  |
+| Hergarten's fix with linear diffusion, A_c = 10,000 m² | reused from Addendum 36, not rerun | 0.90 | 0.96 | 1.04 | 1.08 | 1.20 | fails | no | 413 | 2.44 | 1.02 | fails |  |  |
+| Linear split model on the lidar's network | reused from Addendum 36, not rerun | 1.08 | 1.10 | 1.16 | 1.14 | 1.07 | holds | no | 402 | 2.01 | 1.02 | fails |  |  |
+| Real landscape (lidar) | reference | 0.99 | 0.92 | 1.04 | 1.12 | 1.21 |  |  | 273 | 1.00 | 1.00 |  |  |  |
+
+![Figure 1, updated](figures/a37/fig1_steepness_vs_grid_a37_3.png)
+
+**Figure 1 (updated).** *What it shows:* The 1 m point of Hergarten's fix with nonlinear creep (gray) is now 1.00, from a surface stopped at S_c 0.665. It is still not a result at S_c 0.50. The other points are unchanged.
+
+**Table 3 (updated).**
+
+| run | hillslope gradient ÷ lidar: 1 m | 2 m | 4 m | 8 m | study-area cells with A ≥ A_c: 1 m | 2 m | 4 m | 8 m | at the clip, excluding cells beside a channel or held cell (all cells): 1 m | 2 m | 4 m | 8 m |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Hergarten's fix with nonlinear creep, A_c = 5,000 m² | 1.18 (S_c 0.665) | 1.01 | 1.01 | 1.02 | 0.82 % | 1.55 % | 3.10 % | 5.95 % | 0.00 % (0.00 %) | 0.0020 % (0.0021 %) | 0.00 % (0.00 %) | 0.00 % (0.00 %) |
+| Hergarten's fix with nonlinear creep, A_c = 10,000 m² | 1.90 (S_c 1.84) | 1.03 | 1.03 | 1.04 | 0.60 % | 1.15 % | 2.20 % | 4.37 % | 0.00 % (0.00 %) | 0.0003 % (0.0003 %) | 0.00 % (0.00 %) | 0.00 % (0.00 %) |
+| Nonlinear split model on the lidar's network less its cells under A_min | 0.95 | 0.95 | 0.94 | 0.94 |  |  |  |  | 0.82 % (0.86 %) | 1.38 % (1.45 %) | 0.13 % (0.21 %) | 0.07 % (0.15 %) |
+| Plain AD | 9.08 | 5.90 | 3.65 | 2.21 |  |  |  |  |  |  |  |  |
+| Hergarten's fix with linear diffusion, A_c = 5,000 m² | 1.94 | 1.93 | 1.91 | 1.91 | 0.82 % | 1.55 % | 3.10 % | 5.95 % |  |  |  |  |
+| Hergarten's fix with linear diffusion, A_c = 10,000 m² | 2.44 | 2.42 | 2.42 | 2.37 | 0.60 % | 1.15 % | 2.20 % | 4.37 % |  |  |  |  |
+| Linear split model on the lidar's network | 2.01 | 2.01 | 2.00 | 1.96 |  |  |  |  |  |  |  |  |
+
+![Figure 2, updated](figures/a37/fig2_hillslopes_a37_3.png)
+
+**Figure 2 (updated).** *What it shows:* At S_c 0.665 Hergarten's fix with nonlinear creep (gray) has 1.18 × the lidar's hillslope gradient and 0.98 × its crest curvature at 1 m. It was at 1.49 × and 1.01 × when stopped at S_c 1.17. It is outside the 10 % box on gradient.
+
+**F-2 for this run: cannot be judged; fails as printed.** With the 1 m value at S_c 0.665, largest ÷ smallest is 1.27 (limit 1.20); the 1 m value itself is within 20 % of 1.
+
+- The 1 m ratio rose from 0.93 to 1.00 as S_c fell from 1.17 to 0.665. I have no 1 m value below 0.665.
+- For F-2 to hold with the 8 m value at 1.27, the 1 m value at S_c 0.50 would have to be 1.06 or more.
+- On the split network's cells only the 1 m ratio is 1.02, and by the median 1.14 (2 m: 1.22 and 1.39).
+
+**F-5 for this run: cannot be judged; fails as printed.** At S_c 0.665 the gradient is 1.18 × (outside 10 %) and the crest curvature 0.98 × (inside; 68 % range 0.90 to 0.99, 1,218 crest cells).
+
+- The gradient is still falling with S_c: 1.94 × (linear), 1.49 × (S_c 1.17), 1.18 × (S_c 0.665). At 2, 4 and 8 m it is 1.01 to 1.02 × at S_c 0.50.
+- Relief at 1 m is 263 m (lidar 273 m; 2 to 8 m: 265 to 269 m). Against the control at 1 m: relief 1.19 ×, gradient 1.24 ×, crest curvature 1.03 ×, with the control at S_c 0.50 and this run at 0.665.
+- No cell is at the slope limit; the largest slope is 0.984 S_c.
+
+### 6.4 Item 3: steepness ratio by drainage-area bin
+
+No new solve. The form is Table 1's (the mean of ln S + m ln A at m = 0.33, divided by U/K₀; study-area cells that are not held; cells with S ≤ 0 dropped), on cells with A ≥ A_c, in four bins of drainage area. The lower edge of a bin is included and the upper edge is not. The three upper bins pooled give Table 1's ratio exactly; the script checks this. Grids are included where the nonlinear run reached S_c 0.50, plus the 1 m run of item 1 at S_c 0.665. A_c = 10,000 m² at 1 m is left out (stopped at S_c 1.84).
+
+**Table 7a. A_c = 5,000 m².**
+
+| δ (m) | creep law | 5,000 to 10,000 m² | 10,000 to 30,000 m² | 30,000 to 100,000 m² | 100,000 m² and over | all cells with A ≥ 10,000 m² (Table 1) | cells per bin (cells with S ≤ 0 dropped) |
+|---|---|---|---|---|---|---|---|
+| 1 | linear diffusion | 1.20 | 0.99 | 0.93 | 0.83 | 0.92 | 4,328 (56); 5,011 (56); 2,864 (19); 4,250 (1) |
+| 1 | nonlinear creep (S_c 0.665) | 1.09 | 1.10 | 0.99 | 0.89 | 1.00 | 4,328 (65); 5,011 (79); 2,864 (47); 4,250 (1) |
+| 1 | nonlinear − linear | −0.11 | +0.11 | +0.07 | +0.06 | +0.08 | |
+| 2 | linear diffusion | 1.37 | 0.98 | 1.03 | 0.93 | 0.97 | 2,032 (11); 2,502 (33); 1,292 (2); 1,953 (0) |
+| 2 | nonlinear creep | 1.12 | 1.14 | 1.24 | 1.10 | 1.15 | 2,032 (11); 2,502 (50); 1,292 (16); 1,953 (0) |
+| 2 | nonlinear − linear | −0.24 | +0.17 | +0.21 | +0.17 | +0.18 | |
+| 4 | linear diffusion | 1.22 | 1.03 | 1.06 | 0.98 | 1.02 | 1,134 (4); 1,249 (4); 682 (1); 844 (0) |
+| 4 | nonlinear creep | 1.03 | 1.16 | 1.30 | 1.18 | 1.20 | 1,134 (9); 1,249 (11); 682 (1); 844 (0) |
+| 4 | nonlinear − linear | −0.19 | +0.13 | +0.23 | +0.20 | +0.18 | |
+| 8 | linear diffusion | 1.44 | 1.07 | 1.14 | 1.11 | 1.10 | 498 (1); 665 (0); 307 (0); 397 (0) |
+| 8 | nonlinear creep | 1.18 | 1.19 | 1.38 | 1.33 | 1.27 | 498 (2); 665 (1); 307 (0); 397 (0) |
+| 8 | nonlinear − linear | −0.26 | +0.11 | +0.25 | +0.22 | +0.17 | |
+
+**Table 7b. A_c = 10,000 m².** The bin from A_c to 10,000 m² has no cells, because A_c is 10,000 m².
+
+| δ (m) | creep law | 10,000 to 30,000 m² | 30,000 to 100,000 m² | 100,000 m² and over | all cells with A ≥ 10,000 m² (Table 1) | cells per bin (cells with S ≤ 0 dropped) |
+|---|---|---|---|---|---|---|
+| 2 | linear diffusion | 1.16 | 0.92 | 0.79 | 0.96 | 2,502 (35); 1,292 (4); 1,953 (0) |
+| 2 | nonlinear creep | 1.18 | 1.10 | 0.85 | 1.04 | 2,502 (59); 1,292 (20); 1,953 (1) |
+| 2 | nonlinear − linear | +0.02 | +0.18 | +0.06 | +0.07 | |
+| 4 | linear diffusion | 1.25 | 0.95 | 0.84 | 1.04 | 1,249 (2); 682 (0); 844 (0) |
+| 4 | nonlinear creep | 1.25 | 1.14 | 0.91 | 1.11 | 1,249 (10); 682 (1); 844 (0) |
+| 4 | nonlinear − linear | −0.01 | +0.18 | +0.07 | +0.07 | |
+| 8 | linear diffusion | 1.22 | 1.01 | 0.92 | 1.08 | 665 (0); 307 (0); 397 (0) |
+| 8 | nonlinear creep | 1.20 | 1.21 | 1.00 | 1.14 | 665 (1); 307 (0); 397 (0) |
+| 8 | nonlinear − linear | −0.02 | +0.20 | +0.08 | +0.06 | |
+
+What the bins show:
+
+- **A_c = 5,000 m², 2 to 8 m (both at S_c 0.50): the predicted pattern, on every grid.** In the lowest bin the nonlinear runs are below the linear ones by 0.19 to 0.26. In the three higher bins they are above by 0.11 to 0.25.
+- **A_c = 5,000 m², 1 m (nonlinear at S_c 0.665): the same signs, smaller.** −0.11 in the lowest bin; +0.06 to +0.11 above it.
+- **A_c = 10,000 m²: the lowest bin does not exist, so the first half of the prediction cannot be read.** In the bin next above A_c (10,000 to 30,000 m²) the two versions agree (−0.02 to +0.02). In the higher bins the nonlinear runs are above by 0.06 to 0.20.
+- **In both cases the bin just above A_c is where the nonlinear run gains least or loses,** and the gain is larger farther down the network. That is the sense of Hergarten's remark (2020, p. 374).
+- **"Flattened" here means against the linear version, not below 1.** In the lowest bin the linear runs are at 1.20 to 1.44 and the nonlinear ones at 1.03 to 1.18.
+- **The offset in Table 1 is the higher bins' gain.** Table 1 uses cells with A ≥ 10,000 m², which leaves out the lowest bin at A_c = 5,000 m². Its offset of 0.17 to 0.18 (2 to 8 m) is the pooled value of the three higher bins.
+- **The bins are not a test of cause.** As the paste directs, I did not test further. The table does not show that small channels carry less of the load, only that their steepness moved the way the remark says.
+
+### 6.5 Where it is weak
+
+- **Still no 1 m answer at S_c 0.50.** One rung is left (0.665 to 0.50). At 2 m that rung needed one halving.
+- **My estimate was wrong again.** I printed 14 to 18 core-hours for three rungs; 20 bought two. I scaled Newton iterations from 2 m by 1.2; at 1 m the rungs took 20, 16 + 22 and (unfinished) against 15, 18 and 22 + 9 + 10, and one attempt failed.
+- **About half the 20 core-hours left no accepted surface:** 5.3 h in the failed step from 0.884 to 0.665, and 4.8 h in the solve at 0.50 that the time limit cut off.
+- **To finish, I would change the linear solver, and that needs your word.** The paste said the same GMRES. GMRES now hits its cap in most iterations and takes about 600 s per Newton iteration; the direct solver took about 350 s on this system. My estimate for the last rung with GMRES is 8 to 15 core-hours (one halving, 20 to 25 iterations per half, or more if the first try fails as at 2 m). With the direct solver it might be 5 to 9. I have not timed the direct solver at this S_c, and my two earlier estimates here were both low.
+- **The 1 m bin values are at S_c 0.665,** beside 2 to 8 m values at 0.50. They agree in sign with the other grids but should not be compared in size.
+- **Only the last accepted surface of each run is kept.** So I cannot give the 1 m ratio or gradient at the steps between S_c 1.17 and 0.665, or the 2 m values at S_c 0.665 for a like-for-like comparison.
+- **The run record's end state was written by hand** (6.2).
+- **Hergarten's page 374 is cited from the paste.** I did not open the paper.
+
+### 6.6 Paste a37-3, choices and run record
+
+Paste a37-3, as received:
+
+> Paste a37-3 (planner, 15 Dec): finish A37 at 1 m for A_c = 5,000 m², plus one free diagnostic.
+>
+> 1. Resume Hergarten's fix with nonlinear creep, A_c = 5,000 m², 1 m, from its last accepted surface (S_c 1.175), on the same a37-2 ladder (remaining rungs 0.88, 0.66, 0.50, with halving), same GMRES solver and acceptance rule. New guard: 20 core-hours for this item. Print the estimate first. Do not resume A_c = 10,000 m² at 1 m.
+> 2. When it reaches 0.50 (or stops), remeasure and update Table 1, Table 3, Figure 1 and Figure 2: the 1 m point becomes a result, no longer gray. Give F-2 and F-5 for this run.
+> 3. Diagnostic, no new solves: for Hergarten's fix with linear diffusion and with nonlinear creep (both A_c, every grid that reached S_c 0.50, and the 1 m run from item 1), report the channel steepness ratio in drainage-area bins on cells with A >= A_c: A_c to 1e4, 1e4 to 3e4, 3e4 to 1e5, >= 1e5 m² (cell counts too). Same fixed-concavity form as Table 1. Context: Hergarten (2020, p. 374, Discussion) says diffusion reaching into the fluvial domain flattens small channels, which are then less efficient, so larger rivers steepen to compensate. If that explains the 0.17 offset, the nonlinear runs should sit below the linear ones in the lowest bin and above them in the higher bins. Report what the bins show; do not test further.
+> 4. Report as section 6 of the A37 report; earlier sections unchanged except a pointer line at the top. Commit on v2.3-tiles; never merge or tag. Stop.
+
+Choices:
+
+1. **The guard (item 1).** Its own ledger for this item. A solve starts only if the item's use plus the previous solve's time is under 20 core-hours; the job's time limit is 20 h on one CPU, so the item cannot bill more than 20. The measures job is counted apart (0.25 core-hours).
+2. **The 1 m point stays gray (item 2).** The paste's "no longer gray" was for a run that reached 0.50. This one did not.
+3. **New figure files and a new table file** (suffix `_a37_3`), so that sections 1 to 5 still show what was delivered. The 14 December records of the 1 m run and its measures are kept in `solve2/before_a37_3/`, `measure/before_a37_3/` and `post/before_a37_3/`.
+4. **Bin edges (item 3):** lower edge included, upper edge excluded. For A_c = 10,000 m² the first bin is empty.
+5. **Grids in the bins:** a linear row is shown only where its nonlinear pair is shown.
+6. **A value in a bin needs at least 3 cells with S > 0.** Every bin shown has at least 307.
+
+Scripts: `a37_solve.py` (options `--item-guard`, `--ledger-sub`), `a37_common.py` (ledger directory as an argument), `a37_measure.py` (ledger directory from the environment), `a37_post.py` (optional output suffix), and the new `a37_bins.py`. Job scripts `a37_3_H5000_1m.sbatch` and `a37_3_post.sbatch` in `$SCRATCH/lemcvt_jobs/a37/`. Records: `<run>/solve2/H5000_dx1.json` and `_last.npz`, `<run>/measure/dx1.json`, `<run>/post/tables_a37_3.*`, `<run>/post/bins.json` and `bins.md`, `<run>/ledger_a37_3/`.
+
+| job | what | state | elapsed | CPUs | core-seconds |
+|---|---|---|---|---|---|
+| 55951661 | 1 m resume, A_c 5,000 | ended by its time limit (the guard) | 20:00:11 | 1 | 72,011 |
+| 55951766 | 1 m measures, tables, figures, bins | completed | 0:07:26 | 2 | 892 |
+
+Total 72,903 core-seconds = 20.3 core-hours by `sacct`; with the 37.4 of 14 December, Addendum 37 has used 57.7. On a login node (seconds each): a trial of the bin script on the 8 and 4 m grids, and the tables and figures made again after the record's end state was set.
 
 ## Appendix A. Formulas as implemented
 

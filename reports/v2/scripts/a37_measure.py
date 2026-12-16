@@ -37,7 +37,7 @@ def main() -> None:
     d = a.dx
     t0 = time.time()
     slurm_record(os.path.dirname(out_path("measure", "x")))
-    led = Ledger(f"measure_dx{d}")
+    led = Ledger(f"measure_dx{d}", os.environ.get("A37_LEDGER_SUB", "ledger"))
     from a23_common import ROAD_BUFFER_HILLTOP_M
     from a25_common import gradient_sigma, own_crest_set
     from a26_measures import resample_to_1m

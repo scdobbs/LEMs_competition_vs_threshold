@@ -7,7 +7,7 @@
   figs     reports/v2/figures/a37/fig1_steepness_vs_grid.png  "Does Hergarten's fix converge with nonlinear creep?"
            reports/v2/figures/a37/fig2_hillslopes.png         "Which models get the hillslopes right?"
            PDFs and grayscale previews go to <run>/pub/ (no PDFs in the repo). Style: a35_pubstyle.py.
-usage: a37_post.py tables|figs
+usage: a37_post.py tables|figs [suffix]     (paste a37-3: suffix _a37_3 writes tables_a37_3.* and fig*_a37_3.png; the first report's files stay)
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import numpy as np
 
 from a37_common import F2_AT_1M, F2_VARIATION, F5_TOL, FIG_DIR, LIDAR_SPREAD, MODELS, REUSED, S_C, SPACINGS, dump, json_ready, load_json, out_path
 
+SUFFIX = sys.argv[2] if len(sys.argv) > 2 else ""
 ORDER = ["H5000", "H10000", "NSmin", "plain", "A5_5000", "A5_10000", "split"]      # NS (net_C as it is) was dropped by paste a37-2
 
 
@@ -82,7 +83,7 @@ def tables() -> None:
             a, b = rows["H5000"]["at_1m"], rows[ctl]["at_1m"]
             cmp_[ctl] = {q: (a[q] / b[q] if (a[q] and b[q]) else None) for q in ("relief_m", "gradient_ratio", "crest_ratio")} | {"control_S_c": b["S_c"], "primary_S_c": a["S_c"]}
     T["primary_over_control_1m"] = cmp_
-    dump(json_ready(T), out_path("post", "tables.json"))
+    dump(json_ready(T), out_path("post", f"tables{SUFFIX}.json"))
 
     L: list[str] = []
 
@@ -146,7 +147,7 @@ def tables() -> None:
     both = {m_: {d: {"first": last_acc("solve", m_, d), "a37_2": last_acc("solve2", m_, d)} for d in SPACINGS} for m_ in ("H5000", "H10000", "NS", "NSmin")}
     start = {m_: {d: (load_json(out_path("start", f"{m_}_dx{d}.json"))["start_gradient"] if os.path.exists(out_path("start", f"{m_}_dx{d}.json")) else None) for d in SPACINGS} for m_ in ("H5000", "H10000", "NS", "NSmin")}
     T["both_ladders"], T["start_gradient"] = both, start
-    dump(json_ready(T), out_path("post", "tables.json"))
+    dump(json_ready(T), out_path("post", f"tables{SUFFIX}.json"))
 
     def la(q: dict[str, Any] | None) -> str:
         if q is None:
@@ -174,7 +175,7 @@ def tables() -> None:
             g = start[m_][d]
             if g:
                 L.append(f"| {sname[m_]} | {d} | {g['all']['max']:.3f} | {g['all']['p999']:.3f} | {g['excluding']['max']:.3f} | {g['excluding']['p999']:.3f} |")
-    open(out_path("post", "tables.md"), "w").write("\n".join(L) + "\n")
+    open(out_path("post", f"tables{SUFFIX}.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
     print(json_ready(T["primary_over_control_1m"]))
 
@@ -190,7 +191,7 @@ def figs() -> None:
     font = ps.apply()
     os.makedirs(FIG_DIR, exist_ok=True)
     pdf_dir = os.path.dirname(out_path("pub", "x"))
-    T = load_json(out_path("post", "tables.json"))
+    T = load_json(out_path("post", f"tables{SUFFIX}.json"))
     R = T["rows"]
     sp = [str(d) for d in SPACINGS]
     # key: (color, linestyle, marker, label). Color = the model family, solid = nonlinear creep, dashed = linear diffusion
@@ -244,7 +245,7 @@ def figs() -> None:
     if partial:
         handles.append(plt.Line2D([], [], ls="none", marker="X", ms=5.2, mfc="0.65", mec="0.0", mew=0.8, label="Gray marker: stopped by the cost limit before S$_c$ = 0.50, at the S$_c$ shown"))
     fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.0), frameon=False, fontsize=ps.PT_TICK, handlelength=3.2, labelspacing=0.5, ncol=3, columnspacing=1.6)
-    rec["fig1"] = ps.save(fig, FIG_DIR, pdf_dir, "fig1_steepness_vs_grid")
+    rec["fig1"] = ps.save(fig, FIG_DIR, pdf_dir, "fig1_steepness_vs_grid" + SUFFIX)
     plt.close(fig)
 
     # ---- Figure 2
@@ -292,9 +293,9 @@ def figs() -> None:
     ax.set_title("Which models get the hillslopes right?", fontsize=ps.PT_AXIS, loc="left", pad=4)
     ax.text(hi + 0.01, lo, "shaded: both within 10 %", fontsize=ps.PT_TICK, color="0.35", va="bottom", ha="left")
     fig.legend(handles=handles, loc="center left", bbox_to_anchor=(0.56, 0.56), frameon=False, fontsize=ps.PT_TICK, labelspacing=0.7)
-    rec["fig2"] = ps.save(fig, FIG_DIR, pdf_dir, "fig2_hillslopes")
+    rec["fig2"] = ps.save(fig, FIG_DIR, pdf_dir, "fig2_hillslopes" + SUFFIX)
     plt.close(fig)
-    dump(json_ready(rec), out_path("post", "figs.json"))
+    dump(json_ready(rec), out_path("post", f"figs{SUFFIX}.json"))
     print(rec)
 
 

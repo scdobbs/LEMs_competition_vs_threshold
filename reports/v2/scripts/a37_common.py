@@ -41,6 +41,9 @@ Choices made in applying the directive (all listed in the report's appendix):
     The first-ladder records stay in <run>/solve/, the second ladder's are in <run>/solve2/.
   - Cost guard: every process writes its elapsed seconds x CPUs to <run>/ledger/; a continuation step starts only while the ledger's
     sum is under GUARD_START_CORE_H (below the directive's 40 so that the steps in flight in other jobs and the measures still fit).
+  - Paste a37-3 (15 December): H5000 at 1 m is resumed under a new guard of 20 core-hours for that item alone. Its processes write to
+    <run>/ledger_a37_3/ (a37_solve.py --item-guard 20 --ledger-sub ledger_a37_3); a solve starts only if the item's sum plus the wall
+    time of the job's previous solve is under the guard, and the job's Slurm time limit (1 CPU) is the guard itself.
 """
 from __future__ import annotations
 
@@ -165,12 +168,12 @@ def a_min(ks: float) -> float:
 class Ledger:
     """Elapsed seconds x CPUs of this process, rewritten at every call of tick(); used() sums every process's file."""
 
-    def __init__(self, tag: str):
+    def __init__(self, tag: str, sub: str = "ledger"):
         self.t0 = time.time()
         # the CPUs Slurm bills (a 32 GB request on serc is given 2), not the 1 the process uses (paste a37-2: sacct is the measure)
         self.cpus = int((os.environ.get("SLURM_JOB_CPUS_PER_NODE") or os.environ.get("SLURM_CPUS_PER_TASK") or "1").split("(")[0].split(",")[0])
         job = os.environ.get("SLURM_JOB_ID", f"login{os.getpid()}")
-        self.path = out_path("ledger", f"{job}_{tag}_{os.getpid()}.json")
+        self.path = out_path(sub, f"{job}_{tag}_{os.getpid()}.json")
         self.tag = tag
         self.tick()
 
