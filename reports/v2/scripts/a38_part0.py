@@ -197,7 +197,7 @@ def heads(D: dict[str, Any], C: float, t0: float) -> tuple[dict[str, Any], np.nd
     return rec, res["mask"]
 
 
-def erstar(D: dict[str, Any], counted: np.ndarray, C: np.ndarray, nets: dict[str, np.ndarray], t0: float) -> dict[str, Any]:
+def erstar(D: dict[str, Any], counted: np.ndarray, C: np.ndarray, nets: dict[str, np.ndarray], t0: float, sub: str = "") -> dict[str, Any]:
     import pandas as pd
     from a19_common import segments_of
     from a26_common import N_BOOT_ERSTAR
@@ -221,7 +221,7 @@ def erstar(D: dict[str, Any], counted: np.ndarray, C: np.ndarray, nets: dict[str
     out["S_c_at_bound"] = p["S_c_fit"].get("at_bound")
     E = np.geomspace(0.01, 200, 300)
     out["curve"] = {"E": E.tolist(), "R": steady_nonlinear_R(E).tolist()}
-    pd.concat(frames, ignore_index=True).to_parquet(out_path(D["site"], "erstar_pixels.parquet"), index=False)
+    pd.concat(frames, ignore_index=True).to_parquet(out_path(*([sub] if sub else []), D["site"], "erstar_pixels.parquet"), index=False)
     return out
 
 

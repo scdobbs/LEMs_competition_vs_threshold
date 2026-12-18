@@ -108,7 +108,7 @@ def full_meta(site: str) -> dict[str, Any]:
         return {"shape": (ds.height, ds.width), "x0": float(ds.transform[2]), "y1": float(ds.transform[5]), "nodata": ds.nodata, "epsg": ds.crs.to_epsg(), "res": ds.res}
 
 
-def build_domain(site: str, t0: float) -> dict[str, Any]:
+def build_domain(site: str, t0: float, hold_trunk: bool = False) -> dict[str, Any]:
     from a19_common import tile_bounds
     cfg = SITES[site]
     meta = full_meta(site)
@@ -149,10 +149,51 @@ def build_domain(site: str, t0: float) -> dict[str, Any]:
         margin *= 2
     nested = exits & good & domain_w[nr_c, nc_c]
     fixed = exits & ~nested
+    trunk_rec = None
+    if hold_trunk:
+        # paste a38-4 item 2: the trunk is the path up the largest-area donors from the largest tile outlet, cells with A >= 1e4 m2;
+        # its cells inside the tile (up to where it first leaves the tile going upstream) are held; everything above the first
+        # trunk cell outside the tile is left out; the domain is the held trunk plus every cell draining to it or to another outlet.
+        from a21_common import max_area_donor
+        best = max_area_donor(Aw, FDw)
+        nxw = Zw.shape[1]
+        k = int(np.flatnonzero(fixed.ravel())[np.argmax(Aw.ravel()[np.flatnonzero(fixed.ravel())])])
+        trunk, top_out = [], -1
+        while k >= 0 and Aw.ravel()[k] >= OUTLET_A_MIN_M2:
+            if not poly_w.ravel()[k]:
+                top_out = k
+                break
+            trunk.append(k)
+            k = int(best[k])
+        trunk_a = np.array(trunk, dtype=np.int64)
+        other = np.flatnonzero((exits & ~nested).ravel())
+        other = other[~np.isin(other, trunk_a)]
+        seeds = np.concatenate([trunk_a, other] + ([np.array([top_out])] if top_out >= 0 else []))
+        labels = np.concatenate([np.zeros(trunk_a.size, dtype=np.int64), np.ones(other.size, dtype=np.int64)] + ([np.array([9])] if top_out >= 0 else []))
+        lab = label_upstream(FDw, seeds, labels)
+        domain_w = (lab == 0) | (lab == 1)
+        fixed = np.zeros_like(fixed)
+        fixed.ravel()[trunk_a] = True
+        nested_other = np.zeros(other.size, dtype=bool)
+        for i, o in enumerate(other.tolist()):       # another outlet whose flow re-enters the domain is nested, not held
+            r_, c_ = divmod(o, nxw)
+            nested_other[i] = bool(good[r_, c_] and domain_w[nr_c[r_, c_], nc_c[r_, c_]])
+        fixed.ravel()[other[~nested_other]] = True
+        nested = np.zeros_like(fixed)
+        nested.ravel()[other[nested_other]] = True
+        touch = bool(domain_w[0, :].any() or domain_w[-1, :].any() or domain_w[:, 0].any() or domain_w[:, -1].any())
+        assert not touch or whole, "the held-trunk domain reaches the window edge"
+        trunk_rec = {"n_held_trunk_cells": int(trunk_a.size), "trunk_area_at_outlet_m2": float(Aw.ravel()[trunk_a[0]]), "trunk_area_at_top_held_cell_m2": float(Aw.ravel()[trunk_a[-1]]),
+                     "area_left_out_above_the_tile_m2": float(Aw.ravel()[top_out]) if top_out >= 0 else 0.0, "trunk_leaves_tile_upstream": bool(top_out >= 0),
+                     "n_other_outlets_held": int((~nested_other).sum()), "n_other_outlets_nested": int(nested_other.sum()),
+                     "trunk_path_ended_below_A_min_inside_tile": bool(top_out < 0)}
+        print(f"{site}: held trunk {trunk_rec} [{time.time() - t0:.0f} s]", flush=True)
     leak = domain_w & good & ~domain_w[nr_c, nc_c] & ~fixed
     assert not leak.any(), int(leak.sum())
     from scipy.ndimage import binary_dilation
     next_missing = domain_w & binary_dilation(~valid_w, structure=np.ones((3, 3), dtype=bool))
+    rr_d, cc_d = np.nonzero(domain_w)
+    n_grid_edge = int(((rr_d + r0 <= 1) | (rr_d + r0 >= nyf - 2) | (cc_d + c0 <= 1) | (cc_d + c0 >= nxf - 2)).sum())
     gap = read_window(paths["gapfill_mask"], r0, r1, c0, c1) > 0
     rows, cols = np.nonzero(domain_w | poly_w)
     br0, br1, bc0, bc1 = max(int(rows.min()) - 1, 0), min(int(rows.max()) + 2, Zw.shape[0]), max(int(cols.min()) - 1, 0), min(int(cols.max()) + 2, Zw.shape[1])
@@ -178,16 +219,17 @@ def build_domain(site: str, t0: float) -> dict[str, Any]:
         "domain": {"n_cells": int(domain_w.sum()), "area_km2": float(domain_w.sum()) / 1e6, "n_cells_in_tile": int((domain_w & poly_w).sum()), "n_tile_cells_valid": n_poly_valid,
                    "share_of_tile_covered": float((domain_w & poly_w).sum() / n_poly_valid), "share_of_domain_outside_tile": float((domain_w & ~poly_w).sum() / max(domain_w.sum(), 1)),
                    "hillslope_fringe_share_of_tile": float((poly_w & valid_w & ~domain_w).sum() / n_poly_valid),
-                   "n_domain_cells_next_to_missing_lidar": int(next_missing.sum()), "n_gapfilled_cells_in_domain": int((gap & domain_w).sum()),
+                   "n_domain_cells_next_to_missing_lidar": int(next_missing.sum()), "n_domain_cells_on_or_next_to_grid_edge": n_grid_edge, "n_gapfilled_cells_in_domain": int((gap & domain_w).sum()),
                    "relief_domain_m": float(np.nanmax(Z) - np.nanmin(Z))},
     }
+    rec["held_trunk"] = trunk_rec
     print(f"{site}: domain {rec['domain']['n_cells']:,} cells ({rec['domain']['area_km2']:.3f} km2), {rec['outlets']['n_fixed']} held outlets ({rec['outlets']['n_nested']} nested), covers "
           f"{rec['domain']['share_of_tile_covered']:.3f} of the tile, {rec['domain']['share_of_domain_outside_tile']:.3f} of the domain outside it; box {Z.shape} [{time.time() - t0:.0f} s]", flush=True)
     return {"site": site, "Z": Z, "A": A, "FD": FD, "domain": domain_w[box], "poly": poly_w[box], "outlets": fixed[box], "Z_all": Zw[box], "x0": x0, "y1": y1, "shape": Z.shape, "rec": rec}
 
 
-def save_domain(D: dict[str, Any], extra: dict[str, np.ndarray] | None = None) -> None:
-    site = D["site"]
+def save_domain(D: dict[str, Any], extra: dict[str, np.ndarray] | None = None, sub: str = "") -> None:
+    site = os.path.join(sub, D["site"]) if sub else D["site"]
     arrays = {"Z": D["Z"].astype(np.float32), "A": D["A"].astype(np.float32), "FD": D["FD"], "Z_all": D["Z_all"].astype(np.float32), "domain_bits": np.packbits(D["domain"]),
               "poly_bits": np.packbits(D["poly"]), "outlets_bits": np.packbits(D["outlets"])}
     for k, v in (extra or {}).items():
@@ -196,10 +238,12 @@ def save_domain(D: dict[str, Any], extra: dict[str, np.ndarray] | None = None) -
     dump(json_ready(D["rec"]), out_path(site, "domain.json"))
 
 
-def load_domain(site: str) -> dict[str, Any]:
-    """The site's domain as the TTV scripts expect it (a23_common.load_domain's keys), Z and A as float32-stored like TTV's."""
-    z = dict(np.load(out_path(site, "domain.npz")))
-    rec = load_json(out_path(site, "domain.json"))
+def load_domain(site: str, sub: str = "") -> dict[str, Any]:
+    """The site's domain as the TTV scripts expect it (a23_common.load_domain's keys), Z and A as float32-stored like TTV's.
+    sub = "setup" is the domain of paste a38-4 (the one Part A uses); "" is the Part 0 domain."""
+    d = os.path.join(sub, site) if sub else site
+    z = dict(np.load(out_path(d, "domain.npz")))
+    rec = load_json(out_path(d, "domain.json"))
     shape = tuple(z["Z"].shape)
 
     def bits(k: str) -> np.ndarray:
@@ -282,6 +326,43 @@ def two_segment_break(area_mid: np.ndarray, median: np.ndarray) -> dict[str, Any
     return {"A_t_m2": float(A_t), "log10_A_t": best["x0"], "S_t_binned_median": S_med, "S_t_fitted_line": S_fit, "C_m2": float(A_t * S_med ** 2), "C_m2_with_fitted_S": float(A_t * S_fit ** 2),
             "slope_below_break": float(b), "slope_above_break": float(b + c), "intercept": float(a), "ssr_two_segments": best["ssr"], "ssr_one_line": ssr1, "n_bins": int(x.size),
             "n_bins_below": int((x < best["x0"]).sum()), "n_bins_above": int((x >= best["x0"]).sum())}
+
+
+# ----------------------------------------------------------------------------- the rollover rule (paste a38-4 item 1)
+
+ROLL_A_RANGE = (10.0, 1.0e4)
+ROLL_N_BOOT = 200
+ROLL_PASS_C = (438.0, 1752.0)
+ROLL_PASS_A = (1.0e2, 1.0e4)
+
+
+def rollover(A: np.ndarray, S: np.ndarray, n_boot: int = ROLL_N_BOOT, seed: int = SEED) -> dict[str, Any]:
+    """A_r = the mid area of the 0.1-decade bin (at least 50 cells) with the largest median slope among bins whose mid area is
+    in ROLL_A_RANGE; S_r that median; C = A_r S_r^2. The 68 % range of A_r: cells resampled with replacement within each bin."""
+    from a35_common import BIN_DEC, MIN_CELLS
+    from a35_compute import bin_index
+    k = bin_index(A)
+    order = np.argsort(k, kind="stable")
+    ks, Ss = k[order], S[order]
+    cut = np.flatnonzero(np.diff(ks)) + 1
+    groups = []
+    for i0, i1 in zip(np.concatenate([[0], cut]), np.concatenate([cut, [ks.size]]), strict=True):
+        mid = 10 ** ((int(ks[i0]) + 0.5) * BIN_DEC)
+        if i1 - i0 >= MIN_CELLS and ROLL_A_RANGE[0] <= mid <= ROLL_A_RANGE[1]:
+            groups.append((mid, Ss[i0:i1]))
+    mids = np.array([g[0] for g in groups])
+    med = np.array([np.median(g[1]) for g in groups])
+    j = int(np.argmax(med))
+    rng = np.random.default_rng(seed)
+    a_bs = np.empty(n_boot)
+    for b in range(n_boot):
+        mb = np.array([np.median(g[1][rng.integers(0, g[1].size, g[1].size)]) for g in groups])
+        a_bs[b] = mids[int(np.argmax(mb))]
+    lo, hi = float(np.percentile(a_bs, 16)), float(np.percentile(a_bs, 84))
+    C = float(mids[j] * med[j] ** 2)
+    return {"A_r_m2": float(mids[j]), "S_r": float(med[j]), "C_m2": C, "A_r_ci68": [lo, hi], "A_r_bootstrap_min_max": [float(a_bs.min()), float(a_bs.max())], "n_bins_searched": int(mids.size),
+            "peak_at_end_of_search_range": bool(j == 0 or j == mids.size - 1), "n_boot": n_boot,
+            "C_within_factor_2_of_876": bool(ROLL_PASS_C[0] <= C <= ROLL_PASS_C[1]), "A_r_range_inside_1e2_1e4": bool(lo >= ROLL_PASS_A[0] and hi <= ROLL_PASS_A[1])}
 
 
 _ = (slurm_record,)
