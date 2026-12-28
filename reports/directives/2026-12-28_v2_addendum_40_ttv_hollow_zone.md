@@ -1,0 +1,68 @@
+[2026-12-28 PST] Paste a40-1 (Addendum 40): Tennessee Valley, is AD's hollow set by the landscape or by the grid?
+
+WHY
+The JGR-ES associate editor says the co-located AD model has a natural hillslope-to-channel transition (the hollow): a zone of positive Laplacian upslope of the channel head. If that zone is physical, its size should not depend on grid spacing. Measure its WIDTH across the valley and its LENGTH along the valley at 1, 2, 4 and 8 m, and compare both with the mapped hollows. Post-processing only. One stop, at the end. Readings are fixed below, before any result.
+
+SURFACES (reuse stored ones, no new parameters)
+- Primary: plain AD at field values on the 1, 2, 4, 8 m grids (Addendum 36 Part A, run 20261211T181538Z_a36_ttv_published_AD_fixes). U 65 m/Myr, K0 1.338e-5, m 0.33, n 1, D 0.004643 m2/yr. If a surface was not stored, re-solve it with a36_fit.py unchanged and say so.
+- Reference: nonlinear split control on the same grids (Addendum 37 run, lidar network less cells under A_min), hillslope cells only.
+- Report only, do not read: the fitted AD surfaces (Addendum 23 at 1 m; Addendum 26 Part B at 2, 4, 8 m). Their K and D change with the grid, so a physical length could change too.
+- Routing check, report only: the plain AD runs of the Addendum 36 report section 10 (smoothed lidar), if stored. State which drainage areas they used.
+- Field data: Steve's 67 heads (version 2) and 67 traced hollows; head lines and upper hollows (U_L) from Addendum 29. Never read the channels or channel_heads layers of md1989_fig3.gpkg.
+
+DEFINITION
+On each surface's own grid, compute the Laplacian with the model's five-point stencil. "Positive zone" = cells with Laplacian > 0. On a steady AD surface this equals incision > U. Check that identity in code and report the share of cells that disagree. Leave out outlet cells and cells on the domain edge.
+
+FIXED LOCATIONS (set once from the 1 m lidar, used on every grid)
+- Axis of each hollow: route D8 on the Addendum 24 smoothed lidar (sigma 6 m); take the longest path that reaches the head line, up to the divide.
+- Transect 1: the head line direction through the mapped head, extended to 60 m each side.
+- Transect 2: perpendicular to the axis, halfway between the head line and the upper end of the traced hollow, also 60 m each side.
+
+MEASURES, per hollow and per grid
+1. Width W on each transect: the length in meters of the unbroken positive run that contains the transect's largest-area cell on that grid. If that cell is not positive, W = 0; count these. Report W in meters and in cells (W / grid spacing).
+2. Length L: distance along the axis from the head line up to the highest point reached by an unbroken positive zone. A point on the axis counts as positive if a positive cell lies within 8 m of it, on every grid; gaps up to 8 m are allowed. Report L in meters and as a share of the distance from the head line to the divide. Count hollows where L is at least 0.9 of that distance ("reaches the divide").
+   Because 8 m is generous on the 1 m grid, repeat L with a 4 m distance as a sensitivity.
+3. Where the zone sits: the share of cells that are positive in the upper hollows (U_L), and in hillslope outside all traced hollows (leave out cells with lidar 12 m-block drainage area of at least 6,000 m2). Report the ratio of the two shares.
+4. Traced hollow width on the same transects (transect 1 should give a median near 37 m).
+5. Grid exponent p for W: slope of log W against log grid spacing over the four grids, per hollow, using hollows with W > 0 on all four. Report the median, middle half and number used. Also report the 1 to 2 m step alone, because W cannot be smaller than about one cell and that pushes p up on coarse grids.
+6. Real landscape, descriptive: W and L on the 1 m lidar with the 11 m curvature window used for crest curvature. For a like-for-like comparison, resample the four AD surfaces to 1 m (bilinear) and measure them the same way. Do not mix these with measures 1 to 5: the window sets a minimum width of its own.
+7. Nonlinear split control: share of upper-hollow hillslope cells with a positive Laplacian on each grid. Also state what the linear split gives (Laplacian = -U/D on every hillslope cell, so none).
+Give medians, middle halves and counts out of 67. Repeat the main results without hollow 28.
+
+READINGS (fixed now; transect 1 is primary, transect 2 is reported beside it)
+- W-1, width. GRID-SET if median p >= 0.7 and median W <= 2 cells on all four grids. PHYSICAL if median p <= 0.3 and median W >= 3 cells at 1 and 2 m. Otherwise MIXED.
+- L-1, length. Use the ratio of the largest to the smallest of the four grid medians. PHYSICAL if <= 1.25; GRID-SET if >= 2; otherwise MIXED. If more than half the hollows reach the divide on any grid, call L-1 UNREADABLE instead and say the zone fills the valley above the head.
+- F-1, does AD's zone pick out the hollows? Holds if the share ratio of measure 3 is at least 2 at 1 m.
+- F-2, does AD's zone have the field width? Holds if median W at 1 m is within a factor of 1.5 of the median traced width on the same transect.
+
+WHAT EACH OUTCOME MEANS (fixed now)
+- Width and length both grid-set: AD's transition is a grid artifact. The AE's point supports a partition.
+- Width grid-set, length physical: concede that AD carries a real length along the valley, but its hollow is only as wide as a cell.
+- Width physical: the AE is right on this point. Withdraw the claim that the grid sets AD's transition.
+- Anything mixed or unreadable: report the numbers and make no claim either way.
+- F-1 and F-2 are separate: a grid-independent zone can still be in the wrong place or the wrong size.
+
+PLANNER'S EXPECTATIONS (report each as held or not)
+- W-1 grid-set, about 1 to 2 cells wide on every grid.
+- L-1 unreadable: at field values the zone reaches the divide in most hollows. Low confidence.
+- F-1 fails: positive cells are common on open slopes too. F-2 fails: far narrower than 37 m.
+- The nonlinear split control has almost no positive cells in the upper hollows. This is a limit of our model and must be stated plainly.
+
+CAVEATS TO STATE IN THE REPORT
+- Flow lines are fixed from each grid's lidar, so the zone's position is partly inherited from the real landscape. That favors AD on F-1.
+- D8 sends flow down one-cell lines, so a one-cell width may come partly from the router. Say what the routing check shows, or that it could not be run.
+- No model here stores sediment. At steady state every cell lowers at U, so a positive Laplacian is not a colluvial deposit.
+
+FIGURES (a35_pubstyle.py; titles are questions; captions "What it shows" only, short)
+1. "Does AD's hollow keep its size as the grid changes?" Left: W against grid spacing (log axes), median and middle half, with a one-cell line and the traced width. Right: L against grid spacing, with the median distance to the divide.
+2. "Where does AD put its hollows?" One 300 m window on the 1 m hillshade, four panels (1, 2, 4, 8 m): positive cells, traced hollows, mapped heads, transect 1. Pick the window with the most mapped heads. Do not choose it by how the result looks.
+Render and look at both before they go in.
+
+RULES
+- Before starting: confirm v2.3-tiles against origin, the Addendum 39 reports committed, no job running. Where this paste and the repo disagree, the repo wins: report and stop.
+- serc, no --account; nothing heavy on login nodes. Print a cost estimate first. Stop and report at 10 core-hours.
+- Code reports/v2/scripts/a40_*.py; figures reports/v2/figures/a40/; run directory $GROUP_HOME/lemcvt_results/*_a40_ttv_hollow_zone/. Do not change any earlier addendum's files.
+- Never commit papers/, PDFs, manuscripts, rasters, point clouds, working-with-steve.md, cry_for_help.txt or the geology map.
+
+REPORT AND STOP
+reports/v2/<YYYYMMDDTHHMM>PST_ttv_hollow_zone.md: (1) plain summary, at most 8 lines, starting with W-1 and L-1; (2) state check; (3) results, one table by grid, two figures; (4) readings and expectations, held or not; (5) where it is weak; (6) appendices: this paste quoted in full, the per-hollow table, run ids, cost, every choice made. No em dashes. American spelling. Commit and push on v2.3-tiles. Do not merge or tag.
