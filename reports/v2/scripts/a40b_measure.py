@@ -29,6 +29,7 @@ Choices made in applying the paste (listed in the report's appendix):
     of each group; the group sizes count hollows that survive M_NL.
   - Measure 5: cells at the tangent clip (the solver's stored clip mask of that surface) are dropped from the counted cells.
   - Measure 6: five-point stencil on hillslope cells (not network, not held, not on the domain edge), as a40-1 Table 2.
+Outputs <A40B run>/measure.json, tables.md, per_hollow.md.
 usage: a40b_measure.py [--estimate]
 """
 from __future__ import annotations
@@ -55,7 +56,6 @@ from a40_measure import (  # noqa: E402
     edge_cells,
     five_point,
     json_ready,
-    out_path,
     rpath,
     run_about,
     slurm_record,
@@ -63,6 +63,18 @@ from a40_measure import (  # noqa: E402
 )
 
 MASK_M = 8.0
+
+
+def outb(*parts: str) -> str:
+    """<A40B run>/..., the paste's run directory (*_a40b_ttv_split_hollows)."""
+    from a23_common import RESULTS_ROOT
+    rid = os.environ.get("A40B_RUN")
+    if not rid:
+        raise SystemExit("A40B_RUN is not set")
+    pth = os.path.join(RESULTS_ROOT, rid, *parts)
+    os.makedirs(os.path.dirname(pth), exist_ok=True)
+    return pth
+
 LIMIT_M = 20.0
 START_M = 15.0
 NEAR_CHANNEL_M = 50.0
@@ -100,10 +112,10 @@ def main() -> None:
     ap.add_argument("--estimate", action="store_true")
     if ap.parse_args().estimate:
         print("ESTIMATE a40b: post-processing only at 1 m. Six surfaces x five 11 m convolutions (a few seconds each), three masks, 67 transects x 12 surface-mask pairs, "
-              "one flow-distance pass over about 18,000 channel cells: about 5 min on 2 CPUs = 0.2 core-hours; job limit 30 min (1 core-hour); stop and report at 10 with a40-1's 0.05.", flush=True)
+              "one flow-distance pass over about 18,000 channel cells: about 5 min on 2 CPUs = 0.2 core-hours; job limit 30 min (1 core-hour); stop and report at 5 core-hours.", flush=True)
         return
     t0 = time.time()
-    slurm_record(os.path.dirname(out_path("a40b", "x")))
+    slurm_record(os.path.dirname(outb("x")))
     from a25_common import full_window_mask
     from a28_common import unpack
     from scipy.ndimage import distance_transform_edt
@@ -222,6 +234,7 @@ def main() -> None:
         pos = lu[lu > 0]
         out["strength"] = {"median_laplacian_concave_UL": float(np.median(pos)) if pos.size else None, "over_U_over_D": float(np.median(pos) / UD) if pos.size else None,
                            "share_UL_above_0.1_U_over_D": float((lu > STRONG * UD).mean()) if lu.size else None, "median_laplacian_all_UL": float(np.median(lu)) if lu.size else None,
+                           "median_along_slope_all_UL": float(np.nanmedian(F["along"][u])) if lu.size else None, "median_contour_all_UL": float(np.nanmedian(con[u])) if lu.size else None,
                            "median_along_slope_concave_UL": float(np.nanmedian(F["along"][u][lu > 0])) if pos.size else None, "median_contour_concave_UL": float(np.nanmedian(con[u][lu > 0])) if pos.size else None}
         return out
 
@@ -310,28 +323,31 @@ def main() -> None:
 
     # ---- readings
     R: dict[str, Any] = {}
-    if "NLo" in rec["pairs"]:
+    for key in ("NLo", "NLc"):
+        if key not in rec["pairs"]:
+            continue
+        R[key] = {}
         for tag in ("all", "no28"):
-            q = rec["pairs"]["NLo"]
+            q = rec["pairs"][key]
             mo, li = q["model"][tag], q["lidar"][tag]
             r_m, r_l = mo["concave"]["ratio"], li["concave"]["ratio"]
             s_m, s_l = mo["strength"]["median_laplacian_concave_UL"], li["strength"]["median_laplacian_concave_UL"]
             wr = q[f"width_{tag}"]
-            x: dict[str, Any] = {"V0": {"holds": bool(r_l >= 1.25), "lidar_ratio": r_l}, "N1": {"holds": bool(r_m >= 0.75 * r_l), "model_ratio": r_m, "lidar_ratio": r_l, "model_over_lidar": r_m / r_l},
-                                 "N2": {"holds": bool(s_m is not None and max(s_m / s_l, s_l / s_m) <= 2), "model": s_m, "lidar": s_l, "factor": (s_m / s_l) if s_m else None},
-                                 "N3": {"reading": "UNREADABLE" if wr["n_both_positive"] < 20 else ("holds" if 0.67 <= wr["ratio"]["median"] <= 1.5 else "fails"), "median_ratio": wr["ratio"]["median"], "n": wr["n_both_positive"]}}
-            R[tag] = x
+            R[key][tag] = {"V0": {"holds": bool(r_l >= 1.25), "lidar_ratio": r_l}, "N1": {"holds": bool(r_m >= 0.75 * r_l), "model_ratio": r_m, "lidar_ratio": r_l, "model_over_lidar": r_m / r_l},
+                           "N2": {"holds": bool(s_m is not None and max(s_m / s_l, s_l / s_m) <= 2), "model": s_m, "lidar": s_l, "factor": (s_m / s_l) if s_m else None},
+                           "N3": {"reading": "UNREADABLE" if wr["n_both_positive"] < 20 else ("holds" if 0.67 <= wr["ratio"]["median"] <= 1.5 else "fails"), "median_ratio": wr["ratio"]["median"], "n": wr["n_both_positive"]}}
+    if "NLo" in rec["pairs"]:
         g4 = rec["pairs"]["NLo"]["groups"]
         a_, b_ = g4["without"]["model_concave_share"], g4["with_nearby_channel"]["model_concave_share"]
         enough = g4["without"]["n_hollows_surviving"] >= 10 and g4["with_nearby_channel"]["n_hollows_surviving"] >= 10
-        R["N5"] = {"reading": ("holds" if a_ >= 0.5 * b_ else "fails") if enough else "not readable (a group has fewer than 10 hollows; the paste's text for this case was cut off)", "without": a_, "with": b_,
+        R["N5"] = {"reading": ("holds" if a_ >= 0.5 * b_ else "fails") if enough else "UNREADABLE", "without": a_, "with": b_, "share_of_with": a_ / b_,
                    "n_without": g4["without"]["n_hollows_surviving"], "n_with": g4["with_nearby_channel"]["n_hollows_surviving"]}
     if "NLc" in rec["pairs"] and "LSc" in rec["pairs"]:
         a_, b_ = rec["pairs"]["NLc"]["model"]["all"]["concave"]["UL"], rec["pairs"]["LSc"]["model"]["all"]["concave"]["UL"]
         R["N4"] = {"holds": bool(a_ - b_ >= 0.2), "nonlinear": a_, "linear": b_, "difference": a_ - b_}
     rec["readings"] = R
     rec["wall_s"] = time.time() - t0
-    dump(json_ready(rec), out_path("a40b", "measure.json"))
+    dump(json_ready(rec), outb("measure.json"))
 
     # ---- tables
     def f3(v: Any, nd: int = 3) -> str:
@@ -389,8 +405,32 @@ def main() -> None:
             n = rec["pairs"][k]["native_five_point"]
             md.append(f"| {S[k]['name']} | {f3(n['UL'], 4)} | {f3(n['hill_out'], 4)} | {f3(n['all_hillslope'], 4)} | {f3(n['median_laplacian_hillslope'], 4)} |")
     md.append("")
+    md.append("**Mechanism: the two parts of the Laplacian over all counted upper-hollow cells (medians, 1/m).**\n")
+    md.append("| Surface | Mask | Laplacian | Along the slope direction | Contour part | Converging share |")
+    md.append("|---|---|---|---|---|---|")
+    for k, m in pairs:
+        for who, nm in (("model", S[k]["name"]), ("lidar", "the lidar on the same cells")):
+            a = rec["pairs"][k][who]["all"]
+            st = a["strength"]
+            md.append(f"| {nm} | {m} | {f3(st['median_laplacian_all_UL'], 4)} | {f3(st['median_along_slope_all_UL'], 4)} | {f3(st['median_contour_all_UL'], 4)} | {f3(a['converging']['UL'])} |")
+    md.append("")
+    ph = ["| Hollow | Model channel within 50 m of the head | Concave share, nonlinear own network | lidar, same cells | W nonlinear own network (m) | W lidar, same mask (m) | W nonlinear control (m) | W lidar, control mask (m) | W AD (m) |", "|---|---|---|---|---|---|---|---|---|"]
+
+    def wv(k: str, who: str, pid: int) -> str:
+        if k not in rec["pairs"]:
+            return "not stored"
+        v = rec["pairs"][k][who]["W"][pid]
+        return "not measurable" if v is None else f"{v:.1f}"
+
+    for pid in sorted(geo):
+        sel = (hol == pid) & UL & masks["M_NL"] if "M_NL" in masks else np.zeros((ny, nx), dtype=bool)
+        cm = f"{(S['NLo']['F']['lap'][sel] > 0).mean():.2f}" if sel.any() else "none"
+        cl = f"{(S['LID']['F']['lap'][sel] > 0).mean():.2f}" if sel.any() else "none"
+        ph.append(f"| {pid} | {'yes' if groups.get(pid) else 'no'} | {cm} | {cl} | {wv('NLo', 'model', pid)} | {wv('NLo', 'lidar', pid)} | {wv('NLc', 'model', pid)} | {wv('NLc', 'lidar', pid)} | {wv('AD', 'model', pid)} |")
+    with open(outb("per_hollow.md"), "w") as fh:
+        fh.write("\n".join(ph) + "\n")
     md.append("Readings: " + str(json_ready(R)))
-    with open(out_path("a40b", "tables.md"), "w") as fh:
+    with open(outb("tables.md"), "w") as fh:
         fh.write("\n".join(md) + "\n")
     print("\n".join(md), flush=True)
     print(f"done [{time.time() - t0:.0f} s]", flush=True)

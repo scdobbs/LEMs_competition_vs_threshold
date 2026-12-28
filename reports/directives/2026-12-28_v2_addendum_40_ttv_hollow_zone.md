@@ -105,6 +105,39 @@ READINGS (fixed now)
 - N-2, real strength. Holds if the nonlinear own-network median Laplacian (measure 2) is within a factor of 2 of the paired lidar's.
 - N-3, real width. Holds if the median per-hollow width ratio (nonlinear own network / lidar) is between 0.67 and 1.5, with at least 20 hollows in the comparison. Fewer than 20: UNREADABLE.
 - N-4, the creep law makes the difference. On the two controls with the common mask: holds if the nonlinear concave share in the upper hollows exceeds the linear one by at least 0.2.
-- N-5, not just inherited from channels. Holds if the concave share in hollows without a nearby model channel is at least half the share in hollows with one. At least 10 hollows in each group,
+- N-5, not just inherited from channels. Holds if the concave share in hollows without a nearby model channel is at least half the share in hollows with one. At least 10 hollows in each group, otherwise UNREADABLE.
+Report N-1 to N-3 for the nonlinear control too, beside the own-network result. Own network is primary.
 
-[The paste as received ends here, in the middle of the N-5 sentence.]
+WHAT EACH OUTCOME MEANS (fixed now)
+- V-0 and N-1 to N-4 hold: the paper may say that nonlinear creep in a partitioned model produces concave hollows like the real ones in place, strength and width. N-5 decides whether "without a nearby channel" can be added.
+- N-1 and N-4 hold but N-2 or N-3 fails: the paper may say that nonlinear creep makes concave hollows in the right places, and must state how they differ from the real ones.
+- N-1 fails on the own network but holds on the control: the hollows are inherited from the lidar's channels. Do not use them as support.
+- N-4 fails: the creep-law explanation is wrong. Withdraw it.
+- In every case: the claim is about shape. No model here stores colluvium.
+
+PLANNER'S EXPECTATIONS (report each as held or not)
+- V-0 and N-4 hold.
+- N-1 holds on the control; on the own network, not sure.
+- N-2 fails: the model's concavity is weaker than the real one.
+- N-3: no expectation.
+- Mechanism: contours converge in the upper hollows of every split model, linear included. In the nonlinear model the slope-direction part is near zero because slopes level off near S_c, so convergence makes the Laplacian positive. In the linear model the slope-direction part is strongly negative and cancels it.
+
+CAVEATS TO STATE IN THE REPORT
+- Even the own-network channels follow the lidar's flow lines downstream of each head, so the result is never fully independent of the real landscape.
+- S_c is not measured at Tennessee Valley.
+- The 11 m window sets a minimum width. Compare models only with the paired lidar, never with the 37 m traced width.
+
+FIGURES (a35_pubstyle.py; titles are questions; captions "What it shows" only, short)
+1. "Which models have hollows like the real ones?" Left: concave share in the upper hollows and outside, for each model beside its paired lidar. Right: strength (median Laplacian / (U/D)) in the same order.
+2. "What do the hollows look like?" The a40-1 Figure 2 window, four panels: real landscape, nonlinear split (own network), linear split (own network), AD. Color = the 11 m Laplacian on one shared scale centered on zero; traced hollows, mapped heads, and each split model's channels.
+Render and look at both before they go in.
+
+RULES
+- Same standing rules as a40-1. Confirm v2.3-tiles against origin and that the a40-1 report is committed. Where this paste and the repo disagree, the repo wins: report and stop.
+- Print a cost estimate first. Stop and report at 5 core-hours.
+- Code reports/v2/scripts/a40b_*.py; new figure files in reports/v2/figures/a40/ (do not overwrite the a40-1 figures); run directory $GROUP_HOME/lemcvt_results/*_a40b_ttv_split_hollows/.
+
+REPORT AND STOP
+reports/v2/<YYYYMMDDTHHMM>PST_ttv_split_hollows.md: (1) plain summary, at most 8 lines, starting with V-0, then N-1 to N-5; (2) state check; (3) results, one table with every model beside its paired lidar, two figures; (4) readings and expectations, held or not; (5) where it is weak; (6) appendices: this paste quoted in full, the per-hollow table, run ids, cost, every choice made. No em dashes. American spelling. Commit and push on v2.3-tiles. Do not merge or tag.
+
+[The paste arrived in two parts; the first ended in the middle of the N-5 sentence and the second began by repeating that sentence. They are joined here.]
