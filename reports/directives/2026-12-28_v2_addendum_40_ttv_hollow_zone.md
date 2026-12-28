@@ -141,3 +141,73 @@ REPORT AND STOP
 reports/v2/<YYYYMMDDTHHMM>PST_ttv_split_hollows.md: (1) plain summary, at most 8 lines, starting with V-0, then N-1 to N-5; (2) state check; (3) results, one table with every model beside its paired lidar, two figures; (4) readings and expectations, held or not; (5) where it is weak; (6) appendices: this paste quoted in full, the per-hollow table, run ids, cost, every choice made. No em dashes. American spelling. Commit and push on v2.3-tiles. Do not merge or tag.
 
 [The paste arrived in two parts; the first ended in the middle of the N-5 sentence and the second began by repeating that sentence. They are joined here.]
+
+---
+
+[2026-12-28 PST] Paste a40-3 (Addendum 40, continued): Tennessee Valley, how much unchanneled ground does each model leave between the divide and its channels?
+
+WHY
+A hollow can only exist where the channel has not reached. Montgomery & Dietrich (1989, Table 1) measured the distance from each channel head up the hollow axis to the drainage divide ("source-basin length"): 63 heads, median 120 m, middle half 100 to 170 m. Measure the same distance for every model. Post-processing only. One stop, at the end.
+
+LABEL: The head AREAS are already known (median 5,112 m2 real landscape, 5,616 nonlinear split, 1,296 linear split, 720 AD), so short AD and linear distances are expected. Say in the summary that readings D-1 to D-3 are a field check in meters, not an independent prediction. D-4 and D-5 have not been seen.
+
+SURFACES AND HEADS (stored; field values U 65 m/Myr, K0 1.338e-5, m 0.33, n 1, D 0.004643 m2/yr, S_c 0.50 where nonlinear)
+- Head sets exactly as the scorecard section 3.4 and paper Figure B, all from the area x slope2 rule (876 m2, 12 m blocks) on each surface itself: real landscape (98), nonlinear split own network (45), linear split own network (436), plain AD (320).
+- Mapped heads: Steve's 67, version 2. Field reference: M&D Table 1 (md1989_table1.csv).
+- Report only: AD under the Peclet head rule (Figure B).
+- For measure 3: plain AD at 1, 2, 4, 8 m (Addendum 36); nonlinear split control at 1, 2, 4, 8 m (Addendum 37); the lidar's own grids at 1, 2, 4, 8 m.
+Check the head counts against the numbers above before going on. If they differ, stop and report. Never read the channels or channel_heads layers of md1989_fig3.gpkg.
+
+MEASURE 1: divide-to-head distance, every head
+- For each head, the longest upslope D8 path from the head's 12 m block to the divide, on the lidar's 12 m block grid. Read every surface's heads on this same real-landscape grid, so the question is "how far below the real divide does this model start its channels?"
+- Place heads exactly as Figure B did: model heads and rule-made real-landscape heads are never snapped; only the mapped heads use the 3 x 3 block search.
+- Report per surface: number of heads, median, middle half, 5th and 95th percentiles, share under 50 m, and the median divided by the real landscape's.
+- Repeat (a) following the largest-area donor upslope instead of the longest path; (b) on each model's own 12 m surface.
+
+MEASURE 2: unchanneled length in the 67 mapped hollows
+- Use the a40-1 axis of each hollow. Walk down from the divide. Unchanneled length = distance to the first axis point with a model channel cell within 5 m that stays so for the next 5 m of axis. Channel cells = everything downstream of each surface's heads, for every surface alike. Extend the axis 300 m below the mapped head on the smoothed D8 path.
+- If no channel is met, count the hollow as "no channel" and leave it out of the medians.
+- Report per surface: median length, the per-hollow ratio to the mapped head's own distance (median, middle half), the count of "no channel", and the count where the channel starts above the mapped head by more than 10 m.
+- Report only: AD under its own rule (incision at least half of uplift).
+
+MEASURE 3: does the grid move the channel heads?
+- Apply the same head rule (876 m2, 12 m blocks) to the 1, 2, 4 and 8 m surfaces of plain AD, the nonlinear split control and the lidar. For 8 m, resample to 1 m (bilinear) before the 12 m block mean; treat all four grids the same way so the step is not a difference between them, and check that the 1 m result still gives the known head counts.
+- Report the number of heads and the measure 1 distance at each grid.
+- The split control's channels were imposed from the lidar, so its result is a reference, not a test.
+
+READINGS (fixed now)
+- D-0, the measure matches the field. Holds if the mapped heads' median distance is within a factor of 1.5 of M&D's 120 m. If it fails, compare models only with the mapped heads and say so.
+- D-1, AD starts its channels too close to the divide. Holds if AD's median is at most 0.5 x the real landscape's.
+- D-2, the nonlinear split leaves the right distance. Holds if its median is 0.67 to 1.5 x the real landscape's.
+- D-3, the linear split does not. Holds if its median is below 0.67 x the real landscape's.
+- D-4, the same inside the mapped hollows (measure 2). AD part holds if its median ratio is at most 0.5. Nonlinear part holds if its median ratio is 0.67 to 1.5. If a surface has "no channel" in more than half the hollows, call its part UNREADABLE and report the count.
+- D-5, the grid moves AD's channel heads. HOLDS if the largest of AD's four medians is at least 1.5 x the smallest and the lidar's own four medians change by less than 1.25 x. DOES NOT if AD's change by 1.25 x or less. Otherwise MIXED.
+
+WHAT EACH OUTCOME MEANS (fixed now)
+- D-1 and D-2 hold: the paper may say that AD starts channels too close to the divide, while the partition with nonlinear creep leaves about the field distance.
+- D-4's AD part fails: the claim is about the landscape as a whole, not the mapped hollows. Do not say that AD's channels fill the hollows.
+- D-1 fails: drop the argument.
+- D-5 holds: the paper may say that grid spacing moves where AD's channels begin. D-5 does not hold or is mixed: keep the grid claim to channel steepness and relief.
+
+PLANNER'S EXPECTATIONS (report each as held or not)
+- D-0 to D-3 hold.
+- D-4: the nonlinear part holds. The AD part is uncertain: on the earlier fitted AD surface this same rule started channels below the mapped heads, not above.
+- D-5 holds, with AD's heads moving away from the divide as the grid coarsens. Moderate confidence.
+
+CAVEATS TO STATE IN THE REPORT
+- The 876 m2 threshold was read at the mapped heads, so the real landscape is partly calibrated. The same rule is applied to every surface.
+- At S_c 0.50 the nonlinear split cannot hold a channel below 983 m2, which helps set its distance. It also makes only 45 heads against 98.
+- Neither own-network split loop had settled.
+- Distances on 12 m blocks are good to about one block. M&D rounded theirs to 10 m.
+
+FIGURE (a35_pubstyle.py; title is a question; caption "What it shows" only, short; new file, do not overwrite)
+"How far below the divide do channels begin?" Panel a: distribution of measure 1 for M&D Table 1, mapped heads, real landscape, nonlinear split, linear split, AD, with the M&D middle half as a band. Panel b: median distance against grid spacing for AD, the split control and the lidar.
+Render and look at it before it goes in.
+
+RULES
+- Same standing rules as a40-1. Confirm v2.3-tiles against origin and that the a40-2 report is committed. Where this paste and the repo disagree, the repo wins: report and stop.
+- Print a cost estimate first. Stop and report at 5 core-hours.
+- Code reports/v2/scripts/a40c_*.py; figure in reports/v2/figures/a40/; run directory $GROUP_HOME/lemcvt_results/*_a40c_ttv_divide_to_head/.
+
+REPORT AND STOP
+reports/v2/<YYYYMMDDTHHMM>PST_ttv_divide_to_head.md: (1) plain summary, at most 8 lines, starting with D-0, then D-1 to D-5; (2) state check; (3) results, one table per measure, one figure; (4) readings and expectations, held or not; (5) where it is weak; (6) appendices: this paste quoted in full, the per-hollow table for measure 2, run ids, cost, every choice made. No em dashes. American spelling. Commit and push on v2.3-tiles. Do not merge or tag.
