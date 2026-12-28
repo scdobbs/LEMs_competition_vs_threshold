@@ -66,3 +66,45 @@ RULES
 
 REPORT AND STOP
 reports/v2/<YYYYMMDDTHHMM>PST_ttv_hollow_zone.md: (1) plain summary, at most 8 lines, starting with W-1 and L-1; (2) state check; (3) results, one table by grid, two figures; (4) readings and expectations, held or not; (5) where it is weak; (6) appendices: this paste quoted in full, the per-hollow table, run ids, cost, every choice made. No em dashes. American spelling. Commit and push on v2.3-tiles. Do not merge or tag.
+
+---
+
+[2026-12-28 PST] Paste a40-2 (Addendum 40, continued): Tennessee Valley, are the nonlinear split model's hollows like the real ones?
+
+WHY
+Paste a40-1 found that the nonlinear split control has a positive Laplacian on 43 to 44 % of its upper-hollow hillslope cells, against 12 to 13 % outside; the linear split has none. Three things are open: whether those cells are concave by a meaningful amount or only just above zero, whether the zone has the real size, and whether it survives on the model's own channel network. Post-processing only, 1 m surfaces only. One stop, at the end.
+
+LABEL: EXPLANATION TEST. It was designed after seeing a40-1. Say so in the report title line and summary. It is not a field-value result or an independent prediction.
+
+SURFACES (stored; all at U 65 m/Myr, K0 1.338e-5, m 0.33, n 1, D 0.004643 m2/yr; S_c 0.50 where nonlinear)
+- Real landscape: the 1 m lidar.
+- Own networks: nonlinear split (pass 5) and linear split (pass 20), the scorecard section 3.4 surfaces (run 20261208T203543Z_a34c_ttv_K_D_scorecard). Neither loop had settled; say so.
+- Controls on the lidar's network: nonlinear split (Addendum 37, NSmin) and linear split (Addendum 36).
+- Plain AD (Addendum 36).
+If a surface is not stored, report it and go on without it. Do not re-solve.
+
+ONE MEASURE FOR EVERY SURFACE
+- Curvature: the package's least-squares quadratic fit, 11 m window, on the 1 m lattice, exactly as a40-1 measure 6. Take from the same fit: (a) the Laplacian; (b) the second derivative along the slope direction; (c) the contour part, (a) minus (b). "Concave" = Laplacian > 0. "Converging" = contour part > 0.
+- Channel mask: the window blurs one-cell channels into the hillslope beside them. For each split model, leave out all cells within 8 m of that model's own channel cells. Then measure the lidar AGAIN on exactly the same cells. Every split-model number is reported beside its paired lidar number. For AD, which has no channel network, use the mask of the nonlinear own-network model and say so.
+- For the control pair, use one common mask: cells within 8 m of either control's network.
+- Regions: upper hollows (Addendum 29 U_L) and hillslope outside the traced hollows, both as a40-1. Report how many upper-hollow cells and how many of the 67 hollows survive each mask (a hollow survives if at least half its U_L cells remain).
+
+MEASURES
+1. Share of concave cells in the upper hollows, outside, and their ratio. The same for converging cells.
+2. Strength: median Laplacian of the concave upper-hollow cells, in 1/m and divided by U/D (0.014 per meter). Also the share of upper-hollow cells with a Laplacian above 0.1 x U/D.
+3. Width at mid-hollow (a40-1 transect 2, not at the head, where channels interfere). Start from the cell with the largest Laplacian within 15 m of the axis; W = the unbroken concave run through it. Limit the transect to the traced polygon plus 20 m on each side. A hollow is not measurable if a masked cell lies within that limit; count these. If the starting cell is not concave, W = 0.
+   Report W for the model and the paired lidar on the same hollows, and the median of the per-hollow ratio (model / lidar) where both are above 0.
+4. Own network only: group the hollows by whether the nonlinear model has a channel cell within 50 m of the mapped head along the flow path. Give the concave share in the upper hollows for each group, with the paired lidar.
+5. Solver check, nonlinear surfaces: the share of concave upper-hollow cells that sit at the tangent clip, and measures 1 and 2 without them.
+6. Native check: repeat the concave share for the own-network split surfaces with the five-point stencil, to compare with a40-1 Table 2.
+Repeat measures 1 to 3 without hollow 28.
+
+READINGS (fixed now)
+- V-0, the measure sees real hollows. Holds if the paired lidar's concave share ratio is at least 1.25 under the nonlinear own-network mask. If V-0 fails, report the rest and call it uninformative.
+- N-1, right place. Holds if the nonlinear own-network share ratio is at least 0.75 x its paired lidar ratio.
+- N-2, real strength. Holds if the nonlinear own-network median Laplacian (measure 2) is within a factor of 2 of the paired lidar's.
+- N-3, real width. Holds if the median per-hollow width ratio (nonlinear own network / lidar) is between 0.67 and 1.5, with at least 20 hollows in the comparison. Fewer than 20: UNREADABLE.
+- N-4, the creep law makes the difference. On the two controls with the common mask: holds if the nonlinear concave share in the upper hollows exceeds the linear one by at least 0.2.
+- N-5, not just inherited from channels. Holds if the concave share in hollows without a nearby model channel is at least half the share in hollows with one. At least 10 hollows in each group,
+
+[The paste as received ends here, in the middle of the N-5 sentence.]
