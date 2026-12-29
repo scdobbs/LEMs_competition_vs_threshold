@@ -245,15 +245,16 @@ def fig1(rec: dict[str, Any], arr: dict[str, np.ndarray], ctx: dict[str, Any], p
     return files
 
 
-def fig2(rec: dict[str, Any], arr: dict[str, np.ndarray], ctx: dict[str, Any], pdf_dir: str) -> tuple[dict[str, str], dict[str, float]]:
+def fig2(rec: dict[str, Any], arr: dict[str, np.ndarray], ctx: dict[str, Any], pdf_dir: str, paper: bool = False) -> tuple[dict[str, str], dict[str, float]]:
     dom, nx, Z1 = ctx["dom"], ctx["nx"], ctx["Z1"]
     box = crop_box(dom)
     r0, r1, c0, c1 = box
     asp = (r1 - r0) / (c1 - c0)
     w = ps.W2
     fig, axes = plt.subplots(2, 3, figsize=(w, 2 * (w / 3.0) * asp * 1.02 + 1.9 * ps.CM))
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.885, bottom=0.03, wspace=0.04, hspace=0.27)
-    fig.suptitle("Does each model reproduce both the heads and the topography?", x=0.01, ha="left", fontsize=ps.PT_AXIS, y=0.995)
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.925 if paper else 0.885, bottom=0.03, wspace=0.04, hspace=0.27)
+    if not paper:
+        fig.suptitle("Does each model reproduce both the heads and the topography?", x=0.01, ha="left", fontsize=ps.PT_AXIS, y=0.995)
     interval: dict[str, float] = {}
     for i, k in enumerate(ORDER):
         ax = axes.flat[i]
@@ -265,6 +266,15 @@ def fig2(rec: dict[str, Any], arr: dict[str, np.ndarray], ctx: dict[str, Any], p
         interval[k] = iv
         lev = np.arange(np.floor(np.nanmin(Zc) / iv) * iv, np.nanmax(Zc) + iv, iv)
         ax.contour(np.arange(c0, c1, 4) + 2.0, np.arange(r0, r1, 4) + 2.0, Zc, levels=lev, colors="0.15", linewidths=0.22, alpha=0.75, zorder=3)
+        gap = dom["domain"] & dom["poly"] & ~np.isfinite(Z)
+        if paper and gap.sum() > 200:
+            # the paper version says what the white patch is: 1 m cells of the domain with no cell of this surface's grid
+            from scipy.ndimage import label as cc_label
+            lab, _n = cc_label(gap)
+            big = int(np.argmax(np.bincount(lab[gap])))
+            gr, gc = np.nonzero(lab == big)
+            ax.annotate("no cells on\nthe 2 m grid", xy=(float(gc.mean()), float(gr.mean())), xytext=(float(gc.mean()) - 330.0, float(gr.mean()) + 150.0), fontsize=ps.PT_TICK, ha="center", va="center", linespacing=1.0,
+                        arrowprops={"arrowstyle": "-", "color": "k", "lw": 0.4, "shrinkA": 1, "shrinkB": 0}, bbox={"fc": "w", "ec": "none", "pad": 0.6, "alpha": 0.85}, zorder=13)
         furniture(ax, dom, box, full=(i == 0))
         heads_on(ax, k, arr, nx)
         s = rec["surfaces"][k]
@@ -273,7 +283,7 @@ def fig2(rec: dict[str, Any], arr: dict[str, np.ndarray], ctx: dict[str, Any], p
     ax = axes.flat[5]
     ax.set_axis_off()
     key(ax)
-    files = ps.save(fig, FIG_DIR, pdf_dir, "headmaps_on_own_topography")
+    files = ps.save(fig, FIG_DIR, pdf_dir, "headmaps_on_own_topography_paper" if paper else "headmaps_on_own_topography")
     plt.close(fig)
     return files, interval
 
