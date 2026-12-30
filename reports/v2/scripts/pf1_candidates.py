@@ -31,7 +31,8 @@ incision share >= INC_SHARE; the head inside its polygon; neither pick marked un
 medians and ranges over the 67 mapped heads.
 
 Usage: pf1_candidates.py            metrics, the table, and a look sheet of the best N_LOOK
-       pf1_candidates.py --picks a,b,c    the sheet of three for Steve (reports/v2/figures/paper_fig1/fig1_candidates.png)
+       pf1_candidates.py --picks a,b,c    the sheet of three for Steve (reports/v2/figures/paper_fig1/fig1_candidates.png);
+                                          with more than three picks, a grid of four per row (fig1_candidates_more.png)
 """
 from __future__ import annotations
 
@@ -249,20 +250,30 @@ def main() -> None:
         print("wrote", out)
     else:
         zspan = max(by[p]["relief_m"] for p in picks) + 10.0
-        fig = plt.figure(figsize=(17.8 * ps.CM, 8.6 * ps.CM))
+        n = len(picks)
+        ncol = 3 if n <= 3 else 4
+        nrow = int(np.ceil(n / ncol))
+        rh = 8.0 if n <= 3 else 6.3                                   # cm per row of panels
+        H = rh * nrow + 0.6
+        fig = plt.figure(figsize=(17.8 * ps.CM, H * ps.CM))
+        leg = 0.6 / H
         for i, p in enumerate(picks):
-            ax = fig.add_axes([i / 3.0 - 0.035, -0.04, 1 / 3.0 + 0.07, 0.98], projection="3d")
+            r_, c_ = divmod(i, ncol)
+            top = 1.0 - r_ * (1.0 - leg) / nrow
+            hgt = (1.0 - leg) / nrow
+            ax = fig.add_axes([c_ / ncol - 0.035, top - hgt * 1.06, 1 / ncol + 0.07, hgt * 1.12], projection="3d")
             r = by[p]
             draw(ax, blocks[p], zspan, stride=1)
-            fig.text((i + 0.5) / 3.0, 0.985, f"Hollow {p}", ha="center", va="top", fontsize=8, fontweight="bold")
-            fig.text((i + 0.5) / 3.0, 0.935, f"area {r['area_m2']:,.0f} m$^2$, slope {r['slope']:.2f}\n{compass(r['axis_azimuth_deg'])}", ha="center", va="top", fontsize=7)
-            fig.text(i / 3.0 + 0.012, 0.985, "ABC"[i], ha="left", va="top", fontsize=ps.PT_PANEL, fontweight="bold")
+            fig.text((c_ + 0.5) / ncol, top - 0.012, f"Hollow {p}", ha="center", va="top", fontsize=8, fontweight="bold")
+            fig.text((c_ + 0.5) / ncol, top - 0.012 - 0.42 / H, f"area {r['area_m2']:,.0f} m$^2$, slope {r['slope']:.2f}\n{compass(r['axis_azimuth_deg'])}", ha="center", va="top", fontsize=7)
+            if n <= 3:
+                fig.text(c_ / ncol + 0.012, top - 0.012, "ABC"[i], ha="left", va="top", fontsize=ps.PT_PANEL, fontweight="bold")
         from matplotlib.lines import Line2D
         hnd = [Line2D([], [], marker="o", ls="none", mfc=C_HEAD, mec="w", ms=6, label="mapped channel head"), Line2D([], [], color=C_HOLLOW, lw=1.6, label="hollow outline (hand-drawn)"),
                Line2D([], [], color=C_CHAN, lw=1.6, label="lidar flow path below the head")]
         fig.legend(handles=hnd, loc="lower center", ncol=3, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.005), handletextpad=0.5, columnspacing=1.8)
-        out = os.path.join(FIG_DIR, "fig1_candidates.png")
-        fig.savefig(out, dpi=ps.DPI, facecolor="w")
+        out = os.path.join(FIG_DIR, "fig1_candidates.png" if n <= 3 else "fig1_candidates_more.png")
+        fig.savefig(out, dpi=ps.DPI if n <= 3 else 400, facecolor="w")
         print("wrote", out)
     print(f"done [{time.time() - t0:.0f} s]")
 
