@@ -120,6 +120,15 @@ def main() -> None:
                         "precision_median": float(np.median(Pr)), "recall_median": float(np.median(Rc))}
         out["rows"][k] = row
         print(f"{NAME[k]}: {n} heads, F {s['F']:.3f}; (a) {row['a']}; (b) {row['b']}", flush=True)
+    only = [a for a in sys.argv[1:] if a in ROWS]                 # e.g. "MN": keep the stored rows of every other surface
+    if only and os.path.exists(out_path("heads", "chance.json")):
+        # the draws above are made for every row in the same order with the same generator, so a named row gets the numbers
+        # the full run gives it; the other rows are put back as stored, because a changed head count before them in the
+        # sequence shifts their random draws in the third decimal
+        stored = load_json(out_path("heads", "chance.json"))
+        for k in ROWS:
+            if k not in only:
+                out["rows"][k] = stored["rows"][k]
     dump(json_ready(out), out_path("heads", "chance.json"))
     md = ["| Surface | Grid (m) | Heads | F | Chance (a), anywhere: median F (95 % range) | Share of draws reaching F | Chance (b), area-limited: median F (95 % range) | Share of draws reaching F |", "|---|---|---|---|---|---|---|---|"]
     for k in ROWS:

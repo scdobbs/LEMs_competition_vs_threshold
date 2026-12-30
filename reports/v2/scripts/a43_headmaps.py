@@ -50,6 +50,7 @@ COLOR = {"LID": "0.15", "ML": ps.COLOR["AD"], "MN": "#E69F00", "LS": ps.COLOR["L
 MARKER = {"LID": "D", "ML": "^", "MN": "v", "LS": "o", "NL": "s"}
 EXPECT = {"n": {"LID": 98, "ML": 320, "MN": 205, "LS": 436, "NL": 45}, "distance": {"LID": 147, "ML": 34, "MN": 41, "LS": 65, "NL": 128},
           "F": {"LID": 0.40, "ML": 0.11, "MN": 0.11, "LS": 0.21, "NL": 0.23}}
+EXPECT_MN = {2: (205, 41, 0.11), 1: (218, 34, 0.07)}       # the mixed model with nonlinear creep by grid: heads, distance, F of a43_heads.py (1 m: job 57501570)
 X_MATCH = 50.0
 CONTOUR_M = 20.0
 CONTOUR_WIDE_M = 500.0
@@ -138,8 +139,9 @@ def compute() -> tuple[dict[str, Any], dict[str, np.ndarray], dict[str, Any]]:
     rec["mapped"] = {"n": 67, "distance_q": [float(q) for q in np.percentile(arr["mapped_distance"], [5, 25, 50, 75, 95])]}
     same = {k: bool(np.array_equal(np.sort(arr[f"{k}_heads"]), np.sort(S35[f"{k35}_heads"]))) for k, k35 in (("LID", "LID"), ("LS", "LS71"), ("NL", "NL71"))}
     s = rec["surfaces"]
-    chk = {"n": {k: s[k]["n_heads"] == EXPECT["n"][k] for k in ORDER}, "distance": {k: round(s[k]["distance_q"][2]) == EXPECT["distance"][k] for k in ORDER},
-           "F": {k: round(s[k]["F"], 2) == EXPECT["F"][k] for k in ORDER}, "same_cells_as_addendum_35": same}
+    exp = {q: dict(EXPECT[q]) | {"MN": EXPECT_MN[mn_dx][i_]} for i_, q in enumerate(("n", "distance", "F"))}
+    chk = {"n": {k: s[k]["n_heads"] == exp["n"][k] for k in ORDER}, "distance": {k: round(s[k]["distance_q"][2]) == exp["distance"][k] for k in ORDER},
+           "F": {k: round(s[k]["F"], 2) == exp["F"][k] for k in ORDER}, "same_cells_as_addendum_35": same}
     rec["check"] = chk
     rec["check_ok"] = bool(all(all(v.values()) for v in chk.values()))
     print("CHECK:", chk, "->", "passes" if rec["check_ok"] else "FAILS", flush=True)
