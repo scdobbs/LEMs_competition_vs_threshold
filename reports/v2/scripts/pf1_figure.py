@@ -304,7 +304,7 @@ def panel_a(fig: Any, ax: Any, ov: Any, B: dict[str, Any]) -> dict[str, Any]:
         x2, y2, _ = P(us[0], us[1])
         bb = ax.get_position()
         ov.annotate(text, xy=(x2[0], y2[0]), xycoords="data", xytext=xy_ax, textcoords="data", ha=ha, va=va, fontsize=PT, color=color, fontweight=weight, zorder=30,
-                    arrowprops={"arrowstyle": "-", "lw": 0.55, "color": "0.1", "shrinkA": 1.5, "shrinkB": 1.0}, path_effects=HALO, annotation_clip=False)
+                    arrowprops={"arrowstyle": "-", "lw": 0.55, "color": "0.1", "shrinkA": 1.5, "shrinkB": 1.0}, annotation_clip=False)
 
     for text, us, xy_ax, kw in LABELS:
         label(text, us, xy_ax, **kw)
