@@ -3,18 +3,20 @@
 
 As pf1_figure.py (first version, hollow HOLLOW at Tennessee Valley, no model solves, the barred layers never read), with:
 
-  the surface   the 1 m lidar sampled on the block at STEP m and smoothed with a Gaussian of SMOOTH m, which removes the
-                meter-scale pits and bumps; the shading is computed on that surface at STEP m (light from the geographic
-                northwest), not interpolated from a 1 m hillshade
-  the routing   on the same smoothed surface at 1 m, inside the block only: priority-flood filling, D8 steepest descent,
+  the surface   the 1 m lidar sampled on the block at STEP m; the shading is computed on the block at STEP m (light from the
+                geographic northwest), not interpolated from a 1 m hillshade
+  the routing   on the lidar smoothed with a Gaussian of SMOOTH m, at 1 m, inside the block only: priority-flood filling, D8 steepest descent,
                 drainage area in m2 (so areas count only ground inside the block)
   the head      the mapped pick, moved to the nearest cell with at least A_HEAD m2 (the hollow's own flow line; the pick
                 itself has 56 m2 on this routing and sits beside that line). The move is printed and stored
   catchments    (1) the catchment of the head; (2) the side slopes that drain straight to the channel below the head;
                 (3) each tributary that joins that channel with at least A_TRIB m2; (4) ground that leaves the block
-                another way. All are outlined; only (1) and (2) carry the hillslope tint and the creep arrows
-  flow lines    every flow path with at least A_NET m2, width growing with area; the channel below the head is the solid
-                heavy line
+                another way. One outline is drawn, around (1) and (2) together, and only they carry the hillslope tint
+                and the creep arrows
+  flow lines    the flow paths with at least A_NET m2 in the head's catchment, thin solid lines, wider with area; the
+                channel below the head is the heavy line. Other mapped heads and other flow lines are not drawn
+  the look      the drawn surface is smoothed over DISPLAY_SMOOTH m only (the routing uses SMOOTH m); light from the
+                northwest with steeper ground a little darker; contours every CONTOUR_M m, heavier every CONTOUR_INDEX m
 
 Data: the topography, the mapped heads, the hollow outline, the catchment outlines, the flow lines, the directions of the
 creep arrows, the sections of panel C. Schematic: the tints, the positions and length of the arrows, the soil supply arrows
@@ -57,11 +59,13 @@ U0, U1, BELOW, ABOVE, STEP = -92.0, 112.0, 100.0, 190.0, 0.5
 VE = 1.5
 VIEW = (35.0, -64.0)
 BASE_M = 14.0
-HS_AZ = ((225.0, 1.0), (270.0, 1.5), (315.0, 2.5), (360.0, 1.5), (45.0, 0.6))
-HS_ALT = 50.0
-GREY_LO, GREY_HI = 0.50, 1.0
+HS_AZ = ((315.0, 3.0), (270.0, 1.0), (0.0, 1.0))
+HS_ALT = 42.0
+GREY_LO, GREY_HI = 0.42, 1.0
 CHAN_HALF, CREEP_SIGMA, ARROW_M, ARROW_GRID = 3.0, 5.0, 15.0, 21.0
 SMOOTH, A_HEAD, A_NET, A_TRIB, PAD = 2.0, 2000.0, 400.0, 1000.0, 12.0
+DISPLAY_SMOOTH, CONTOUR_M, CONTOUR_INDEX = 1.0, 2.0, 10.0
+C_FLOW = "#4F93D2"
 SECTION_BELOW, SECTION_HALF = 30.0, 28.0
 C_CREEP, C_INC, C_HEAD = "#B9772B", "#1B5DA6", "#D0021B"         # creep, incision (both panels), the channel head
 C_CREEP_DARK = "#7A4A12"
@@ -157,7 +161,9 @@ def build(dom: dict[str, Any], f: Any, fz: Any, pid: int) -> dict[str, Any]:
     core = (slice(npad, -npad), slice(npad, -npad))
     ri, ci = np.clip(np.rint(Rp[core]).astype(int), 0, ny - 1), np.clip(np.rint(Cp[core]).astype(int), 0, nx - 1)
     assert bool(dom["domain"][ri, ci].all()), "the block leaves the domain"
-    Z = gaussian_filter(map_coordinates(Zd, [Rp, Cp], order=3, mode="nearest"), SMOOTH / STEP)[core]
+    Zraw = map_coordinates(Zd, [Rp, Cp], order=3, mode="nearest")
+    Z = gaussian_filter(Zraw, DISPLAY_SMOOTH / STEP)[core]             # the surface that is drawn
+    Zr = gaussian_filter(Zraw, SMOOTH / STEP)[core]                    # the surface that is routed
     u, s = up_[npad:-npad], sp_[npad:-npad]
     U, S = Up[core], Sp[core]
     # shading on the block's own grid: the light's direction in block coordinates
@@ -169,15 +175,17 @@ def build(dom: dict[str, Any], f: Any, fz: Any, pid: int) -> dict[str, Any]:
         lu, ls_ = le * a[0] + ln * a[1], le * v[0] + ln * v[1]
         acc += w * np.clip((-gu * lu - gs * ls_ + lz) / nrm, 0.0, 1.0)
     hs = acc / sum(w for _a, w in HS_AZ)
-    lo, hi = np.percentile(hs, [1.0, 99.5])
-    grey = GREY_LO + (GREY_HI - GREY_LO) * np.clip((hs - lo) / (hi - lo), 0.0, 1.0)
+    lo, hi = np.percentile(hs, [0.5, 99.5])
+    hs = np.clip((hs - lo) / (hi - lo), 0.0, 1.0)
+    slope = np.hypot(gu, gs) / VE
+    grey = GREY_LO + (GREY_HI - GREY_LO) * (0.78 * hs + 0.22 * (1.0 - np.clip(slope / 0.9, 0.0, 1.0)))
 
     def to_us(xx: np.ndarray, yy: np.ndarray) -> np.ndarray:
         return np.column_stack([(xx - hx) * a[0] + (yy - hy) * a[1], (xx - hx) * v[0] + (yy - hy) * v[1]])
 
     # ---- the 1 m routing grid: every second node of the display grid
     k2 = int(round(1.0 / STEP))
-    Z1, u1, s1 = Z[::k2, ::k2], u[::k2], s[::k2]
+    Z1, u1, s1 = Zr[::k2, ::k2], u[::k2], s[::k2]
     n1y, n1x = Z1.shape
     R = route(Z1)
     A = R["area"]
@@ -235,8 +243,10 @@ def build(dom: dict[str, Any], f: Any, fz: Any, pid: int) -> dict[str, Any]:
         if len(ln) < (20 if zone.ravel()[ln[0]] != 0 else 45):
             continue
         xy = us_of(ln)
-        sm = np.column_stack([uniform_filter1d(xy[:, 0], 9, mode="nearest"), uniform_filter1d(xy[:, 1], 9, mode="nearest")])
-        sm[0], sm[-1] = xy[0], xy[-1]
+        sm = xy.astype(float)
+        for _ in range(3):
+            sm = np.column_stack([uniform_filter1d(sm[:, 0], 11, mode="nearest"), uniform_filter1d(sm[:, 1], 11, mode="nearest")])
+            sm[0], sm[-1] = xy[0], xy[-1]
         lines.append({"us": sm, "zone": int(zone.ravel()[ln[0]]), "area": float(A.ravel()[ln[-2]]), "cells": len(ln)})
     mxy = us_of(main)
     chan = np.column_stack([uniform_filter1d(mxy[:, 0], 9, mode="nearest"), uniform_filter1d(mxy[:, 1], 9, mode="nearest")])
@@ -384,22 +394,32 @@ def panel_a(fig: Any, ax: Any, ov: Any, B: dict[str, Any]) -> dict[str, Any]:
     P = projector(ax, B, K)
     creep, inc = C_CREEP_DARK, C_INC
     z1 = B["zone1"]
-    # catchment outlines (data): the head's catchment with the channel's side slopes in dark, the tributaries in grey
+    # contours of the drawn surface (data), only where they are in view
+    from contourpy import contour_generator
+    cg = contour_generator(x=B["u"], y=B["s"], z=B["Z"])
+    n_cont = 0
+    for lev in np.arange(np.ceil(B["Z"].min() / CONTOUR_M) * CONTOUR_M, B["Z"].max(), CONTOUR_M):
+        index = abs(lev / CONTOUR_INDEX - round(lev / CONTOUR_INDEX)) < 1e-6
+        for ln in cg.lines(float(lev)):
+            if len(ln) < 8:
+                continue
+            _x, _y, vis = P(ln[:, 0], ln[:, 1], np.full(len(ln), lev), lift=0.0)
+            cuts = np.nonzero(np.diff(vis.astype(int)) != 0)[0] + 1
+            for piece, ok in zip(np.split(ln, cuts), np.split(vis, cuts)):
+                if ok.all() and len(piece) >= 24:
+                    ax.plot(piece[:, 0], piece[:, 1], np.full(len(piece), lev + 0.25), color="0.22", lw=0.42 if index else 0.2, alpha=0.75 if index else 0.6, zorder=4.5)
+                    n_cont += 1
+    # the watershed divide (data): one outline, the ground that drains to the head or to the channel below it
     for ln in outlines((z1 == 1) | (z1 == 2), B["u1"], B["s1"]):
-        line3(ax, K, ln, color="0.15", lw=0.7, zorder=6)
-    for t in B["tribs1"]:
-        for ln in outlines(t, B["u1"], B["s1"]):
-            line3(ax, K, ln, color="0.35", lw=0.5, ls=(0, (1.2, 1.2)), zorder=5)
-    for ln in outlines(z1 == 1, B["u1"], B["s1"]):
-        line3(ax, K, ln, color="0.15", lw=0.7, zorder=6)
+        line3(ax, K, ln, color="0.1", lw=0.9, zorder=6)
     # the hollow outline (data)
     ring = B["ring"]
     dens = np.vstack([np.column_stack([np.linspace(p[0], q[0], 12), np.linspace(p[1], q[1], 12)]) for p, q in zip(ring[:-1], ring[1:])])
     line3(ax, K, dens, color=C_CREEP_DARK, lw=0.9, ls=(0, (4, 1.6)), zorder=7, solid_capstyle="round")
-    # flow lines (data): dashed, wider with area
+    # flow lines in the head's catchment (data): thin solid lines, wider with area
     for ln in B["lines"]:
-        lw = 0.45 + 0.42 * np.log10(max(ln["area"], A_NET) / A_NET)
-        line3(ax, K, ln["us"], color=inc if ln["zone"] in (1, 2) else mix(rgbf(C_INC), 0.75), lw=lw, ls=(0, (2.4, 1.4)), zorder=8)
+        if ln["zone"] == 1:
+            line3(ax, K, ln["us"], color=C_FLOW, lw=0.7 + 0.5 * np.log10(max(ln["area"], A_NET) / A_NET), zorder=8, solid_capstyle="round")
     # creep arrows: steepest descent of the surface smoothed over CREEP_SIGMA m, on the head's catchment and the channel's side slopes
     px = 1.0 / STEP
     zs = gaussian_filter(B["Z"], CREEP_SIGMA * px)
@@ -432,10 +452,6 @@ def panel_a(fig: Any, ax: Any, ov: Any, B: dict[str, Any]) -> dict[str, Any]:
     # incision: a solid blue line from the head
     line3(ax, K, B["chan"], color=inc, lw=2.0, zorder=9, solid_capstyle="round")
     # the channel head: the strongest mark; other mapped heads in the block, smaller
-    for o in B["others"]:
-        x2, y2, vis = P(o["us"][0], o["us"][1], lift=1.0)
-        if vis.all():
-            ov.plot(x2, y2, marker="o", ms=4.0, mfc=C_HEAD, mec="w", mew=0.7, zorder=18, ls="none", clip_on=False)
     hx2, hy2, _ = P(B["head_us"][0], B["head_us"][1], lift=1.0)
     ov.plot(hx2, hy2, marker="o", ms=7.5, mfc=C_HEAD, mec="w", mew=1.3, zorder=20, ls="none", clip_on=False)
     ov.plot(hx2, hy2, marker="o", ms=9.6, mfc="none", mec="k", mew=0.6, zorder=19, ls="none", clip_on=False)
@@ -465,7 +481,7 @@ def panel_a(fig: Any, ax: Any, ov: Any, B: dict[str, Any]) -> dict[str, Any]:
     x2, y2 = x2 - x2.mean() + NORTH_AT[0], y2 - y2.mean() + NORTH_AT[1]
     ov.add_patch(FancyArrowPatch((x2[0], y2[0]), (x2[1], y2[1]), arrowstyle="-|>,head_length=3.2,head_width=1.5", mutation_scale=1.0, lw=1.0, color="k", shrinkA=0, shrinkB=0, zorder=30, clip_on=False))
     ov.text(x2[1] + 0.3 * (x2[1] - x2[0]), y2[1] + 0.3 * (y2[1] - y2[0]), "N", ha="center", va="center", fontsize=PT, fontweight="bold", zorder=30)
-    return {"creep_arrows": n_arrows, "anchors": {k: [float(v_) for v_ in val] for k, val in anchors.items()}}
+    return {"creep_arrows": n_arrows, "contour_pieces": n_cont, "anchors": {k: [float(v_) for v_ in val] for k, val in anchors.items()}}
 
 
 def panel_b(fig: Any, ax: Any, ov: Any, B: dict[str, Any], mode: str) -> None:
