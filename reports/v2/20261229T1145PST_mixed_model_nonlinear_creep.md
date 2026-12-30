@@ -1,18 +1,19 @@
 # Does the mixed model fail under either creep law? (Addendum 43)
 
-2026-12-29 11:45 PST. Branch v2.3-tiles. Part A: Tennessee Valley, stored surfaces. Part B: Allegheny Plateau and Gabilan Mesa, new solves at 8, 4 and 2 m. Part C: channel heads on the stored Tennessee Valley surfaces. **The 1 m Tennessee Valley run (job 57352463) is still running**, so G-1, G-2 and the 1 m head row are PENDING (section 2.2).
+2026-12-29 11:45 PST. Branch v2.3-tiles. Part A: Tennessee Valley, stored surfaces. Part B: Allegheny Plateau and Gabilan Mesa, new solves at 8, 4 and 2 m. Part C: channel heads on the stored Tennessee Valley surfaces. **Updated 2026-12-30 11:15 PST:** the 1 m Tennessee Valley run (job 57352463) ended at S_c 0.50, so G-1, G-2 and the 1 m head row are now read (sections 1, 2.2, 3, 5, 6, 7, 8.3). Nothing else in the report changed.
 
 The mixed model is the one that puts creep and stream incision on every cell. The split models put creep on hillslopes and incision in channels.
 
 ## 1. Summary
 
-- **The mixed model fails at all three sites under both creep laws, on the grids run so far.** With linear creep its relief is 6.6 to 15 times the real landscape's at 4 m and grows as the grid gets finer. With nonlinear creep its relief is 2.1 to 2.8 times and its channel steepness 2.4 to 3.4 times expected, at every grid.
-- **G-1 and G-2: PENDING** (the 1 m run is at S_c 5.44, four steps from 0.50). At 8, 4, 2 m the incision share is 0.41, 0.28, 0.19 and steepness is 2.44, 2.45, 2.60.
+- **The mixed model fails at all three sites under both creep laws.** With linear creep its relief is 6.6 to 15 times the real landscape's at 4 m and grows as the grid gets finer. With nonlinear creep its relief is 2.1 to 2.8 times and its channel steepness 2.4 to 3.4 times expected, at every grid, including 1 m at Tennessee Valley.
+- **G-1 holds.** The incision share at 1 m is 0.117 (limit 0.15). At 8, 4, 2, 1 m it is 0.41, 0.28, 0.19, 0.12.
+- **G-2 holds.** Steepness at 1 m is 2.58 (band 2.21 to 2.99). At 8, 4, 2, 1 m it is 2.44, 2.45, 2.60, 2.58.
 - **G-3 holds at both sites.** Median creep export E rises from 8 to 4 m by 0.06 at Allegheny Plateau (0.88 to 0.94) and by 0.14 at Gabilan Mesa (0.70 to 0.84).
 - **G-4 holds at both sites.** Allegheny Plateau: relief 2.50 times, steepness 3.39 times. Gabilan Mesa: 2.10 and 3.33. The Allegheny steepness depends on how it is averaged (section 7).
 - **G-5 holds at Allegheny Plateau (0.79) and fails at Gabilan Mesa by 0.00002 (0.74998, lower limit 0.75).** Steepness sits at about three quarters of the slope-limit prediction at all three sites (0.75 at Tennessee Valley, seen before).
-- **Heads: inside the 50 % density of the field heads** (2 m grid: 205 heads, median area 4,032 m², slope 0.47). On the map they are still in the wrong places: 41 m from the divide against 147 m, F 0.11 against 0.40.
-- By the fixed meanings: the paper may say the mixed model fails at three sites under either creep law; it must not use channel heads as evidence for the partition.
+- **Heads: inside the 50 % density of the field heads** on every grid (1 m grid: 218 heads, median area 4,032 m², slope 0.47). On the map they are still in the wrong places: 34 m from the divide against 147 m, F 0.07 against 0.40.
+- By the fixed meanings: the paper may say the mixed model fails at three sites under either creep law, and that nonlinear creep hides the grid dependence and does not remove it; it must not use channel heads as evidence for the partition.
 
 ## 2. State check, the 1 m job, and the reproduction checks
 
@@ -27,8 +28,9 @@ The mixed model is the one that puts creep and stream incision on every cell. Th
 
 - Checked with `sacct` at the start (10:05 PST) and at the end (11:41 PST): RUNNING both times, 17 h 50 min of its 40 h limit used.
 - 9 of 13 ladder steps accepted, none failed. Last accepted S_c 5.438 (incision share 0.644 there). Each step takes about 2 hours, so four more steps end near 20:30 PST if none fails.
-- Per section 0.8 of the directive this report goes out without it. **G-1, G-2 and the 1 m row of the head table are PENDING.** The 1 m row in Table 1 at S_c 5.44 is for the record only and is not a result.
+- Per section 0.8 of the directive this report first went out without it (2026-12-29), with G-1, G-2 and the 1 m row of the head table pending and a 1 m row in Table 1 at S_c 5.44 for the record only. That row is now replaced by the finished run.
 - When it ends, the Tennessee Valley measures, Part C and the figures need one rerun each (about 3 minutes of jobs, section 8.3).
+- **Update, 2026-12-30.** The job ended COMPLETED at 03:32 PST after 33 h 41 min (33.68 core-hours by its own ledger, under its 60 core-hour guard). It reached S_c 0.50. One step failed (S_c 2.995, line search) and passed after one halving (4.036, then 2.995); no step was accepted with a flag. 15 solves, 213 Newton iterations. The Tennessee Valley measures, Part C and the figures were rerun on 2026-12-30 (jobs 57501569 and 57501570), and G-1, G-2 and the 1 m head row are read below. The 8, 4 and 2 m values did not change.
 
 ### 2.3 Reproduction checks
 
@@ -57,7 +59,7 @@ Median of S_c ÷ (k_s A^-m) over the channel cells (study-area cells with area o
 
 ![Does nonlinear creep make the mixed model independent of the grid?](figures/a43/fig1_does_nonlinear_creep_make_the_mixed_model_grid_independent.png)
 
-**Figure 1.** What it shows: the Tennessee Valley mixed model against grid spacing, with linear creep (red) and nonlinear creep (orange). (A) Channel steepness ÷ expected; thin gray line, the slope-limit prediction. (B) Median creep export E with the middle half. The 1 m nonlinear point is missing because that run has not finished.
+**Figure 1.** What it shows: the Tennessee Valley mixed model against grid spacing, with linear creep (red) and nonlinear creep (orange). (A) Channel steepness ÷ expected; thin gray line, the slope-limit prediction. (B) Median creep export E with the middle half. The 1 m nonlinear point was added on 2026-12-30.
 
 **Table 1. Tennessee Valley, measures 1 to 6.**
 
@@ -70,7 +72,7 @@ Median of S_c ÷ (k_s A^-m) over the channel cells (study-area cells with area o
 | 2 | linear | none | 0.982 | +2e-12 | 0.22 (-0.14 to 0.55) | 0.32; 0.05 | n/a | 3.37 | 12.27 (0.92) | n/a | 3,806; 273; 13.94 | 5.90 | 5,747 |
 | 2 | nonlinear | 0.500 | 0.186 | -1e-12 | 0.81 (0.77 to 0.86) | 0.00; 0.04 | 0.09; 0.59 | 3.37 | 2.60 (0.92) | 0.77 | 762; 273; 2.79 | 1.27 | 5,747 |
 | 1 | linear | none | 0.940 | +2e-11 | 0.42 (-0.05 to 0.64) | 0.27; 0.05 | n/a | 3.48 | 19.92 (0.99) | n/a | 7,841; 273; 28.69 | 9.08 | 12,125 |
-| 1 | nonlinear | 5.438 (not the site's) | 0.644 | +7e-12 | 0.53 (0.21 to 0.63) | 0.12; 0.05 | 0.00; 0.01 | 3.48 | 15.38 (0.99) | 4.42 | 4,691; 273; 17.17 | 7.66 | 12,125 |
+| 1 | nonlinear | 0.500 | 0.117 | +8e-13 | 0.88 (0.86 to 0.91) | 0.00; 0.04 | 0.11; 0.65 | 3.48 | 2.58 (0.99) | 0.74 | 756; 273; 2.76 | 1.28 | 12,125 |
 
 Split models at 1 m (stored): linear split model: relief ÷ lidar 0.94, gradient ÷ lidar 1.51, steepness ÷ expected 1.01; nonlinear split model: relief ÷ lidar 0.79, gradient ÷ lidar 0.96, steepness ÷ expected 1.04.
 
@@ -81,18 +83,18 @@ Split models at 1 m (stored): linear split model: relief ÷ lidar 0.94, gradient
 | 8 | done | 0.5000 | 4.34 | 13 (0; 0) | 103 | 2.7% | 0.02 |
 | 4 | done | 0.5000 | 12.06 | 13 (0; 0) | 120 | 3.9% | 0.21 |
 | 2 | done | 0.5000 | 109.54 | 13 (0; 0) | 142 | 5.0% | 2.22 |
-| 1 | running | 5.4385 | 643.42 | 9 (0; 0) | 95 | 0.0% | n/a |
+| 1 | done | 0.5000 | 643.42 | 15 (1; 0) | 213 | 5.9% | 33.68 |
 
 Observations:
 
 - **Linear creep.** Incision does almost all the work at every grid (share 0.94 to 1.00). Relief, hillslope gradient and steepness all grow without leveling as the grid gets finer: relief 4.2, 7.7, 13.9, 28.7 times the lidar's.
-- **Nonlinear creep.** The incision share falls by about a third with each halving of the grid: 0.41, 0.28, 0.19. Median E rises: 0.61, 0.72, 0.81. Over the same grids relief (2.72, 2.75, 2.79 times), gradient (1.27 times) and steepness (2.44, 2.45, 2.60) hardly move.
-- Steepness is 0.77, 0.75, 0.77 of the slope-limit prediction.
-- **Cells at the slope limit.** By the slope toward the downstream neighbor, 5 to 9 % of channel cells are above 0.95 S_c. By the gradient the solver uses (steepest of all directions), 38, 49, 59 %. Channel cells are steep across the valley, not along it.
+- **Nonlinear creep.** The incision share falls by about a third with each halving of the grid: 0.41, 0.28, 0.19, 0.12 at 8, 4, 2, 1 m. Median E rises: 0.61, 0.72, 0.81, 0.88. Over the same grids relief (2.72, 2.75, 2.79, 2.76 times), gradient (1.27, 1.27, 1.27, 1.28 times) and steepness (2.44, 2.45, 2.60, 2.58) hardly move.
+- Steepness is 0.77, 0.75, 0.77, 0.74 of the slope-limit prediction.
+- **Cells at the slope limit.** By the slope toward the downstream neighbor, 5, 7, 9, 11 % of channel cells are above 0.95 S_c. By the gradient the solver uses (steepest of all directions), 38, 49, 59, 65 %. Channel cells are steep across the valley, not along it.
 - With linear creep about 30 % of channel cells have E below 0: incision above them removes more than uplift supplies, and creep brings the difference in from the sides. With nonlinear creep none do.
 - The relief here leaves out held cells, as the directive says. Addendum 42's Table 7 included them (744, 751, 764 m against 739, 748, 762 m here).
 
-Interpretation: the form is steady across grids under nonlinear creep while the process doing the work is not. Whether that goes on to 1 m is what G-1 and G-2 will say.
+Interpretation: the form is steady across grids under nonlinear creep while the process doing the work is not. That goes on to 1 m: the incision share falls again (0.19 to 0.12) while steepness stays where it was (2.60 to 2.58).
 
 ## 4. Part B: Allegheny Plateau and Gabilan Mesa
 
@@ -205,7 +207,7 @@ Creep along channels in a split model is zero by construction, so E is reported 
 
 ![Where do the models start their channels?](figures/a43/fig3_where_do_the_models_start_their_channels.png)
 
-**Figure 3.** What it shows: drainage area against slope at channel heads, Tennessee Valley. Dots and gray shading, the field heads and their density. Markers, median and middle half of the heads the rule finds on each surface; the orange triangle is the mixed model with nonlinear creep on its finest finished grid (2 m). The dashed line is area × slope² = 876 m². That line was calibrated to the mapped heads, so heads found by the rule fall near it by construction.
+**Figure 3.** What it shows: drainage area against slope at channel heads, Tennessee Valley. Dots and gray shading, the field heads and their density. Markers, median and middle half of the heads the rule finds on each surface; the orange triangle is the mixed model with nonlinear creep on its finest grid (1 m since 2026-12-30). The dashed line is area × slope² = 876 m². That line was calibrated to the mapped heads, so heads found by the rule fall near it by construction.
 
 **Table 5. Heads by the rule.** The first four rows are the stored rows given in the directive.
 
@@ -215,7 +217,7 @@ Creep along channels in a split model is zero by construction, so E is reported 
 | Nonlinear split (stored) | 1 | 45 | 5,616 | 0.43 | 128 | 0.23 | |
 | Linear split (stored) | 1 | 436 | 1,296 | 0.99 | 65 | 0.21 | |
 | Mixed, linear creep (stored) | 1 | 320 | 720 | 1.27 | 34 | 0.11 | |
-| Mixed, nonlinear creep | 1 | PENDING (run at S_c 5.44) | | | | | |
+| Mixed, nonlinear creep | 1 | 218 | 4,032 (3,888 to 4,320) | 0.47 (0.46 to 0.48) | 34 (13 to 71) | 0.07 | 48.6% (inside 50 %) |
 | Mixed, nonlinear creep | 2 | 205 | 4,032 (3,888 to 4,320) | 0.47 (0.45 to 0.48) | 41 (17 to 84) | 0.11 | 49.3% (inside 50 %) |
 | Mixed, nonlinear creep | 4 | 205 | 4,032 (3,888 to 4,464) | 0.47 (0.45 to 0.48) | 36 (12 to 77) | 0.09 | 49.7% (inside 50 %) |
 | Mixed, nonlinear creep | 8 | 195 | 4,176 (4,032 to 4,464) | 0.47 (0.45 to 0.47) | 34 (12 to 68) | 0.10 | 46.9% (inside 50 %) |
@@ -229,10 +231,10 @@ Creep along channels in a split model is zero by construction, so E is reported 
 
 Observations:
 
-- The mixed model with nonlinear creep starts about 200 heads on every grid (195, 205, 205), twice the real landscape's 98 and fewer than with linear creep (320 to 529).
-- Median area 4,032 m² and median slope 0.47 at 2 m. The contour of the field heads' density through that point encloses 49.3 % of the density (49.7 % at 4 m, 46.9 % at 8 m): **inside 50 %**, close to its edge. The mixed model with linear creep is outside 95 % at 1, 2 and 4 m.
+- The mixed model with nonlinear creep starts about 200 heads on every grid (195, 205, 205, 218 at 8, 4, 2, 1 m), twice the real landscape's 98 and fewer than with linear creep (320 to 529).
+- Median area 4,032 m² and median slope 0.47 at 1 m and at 2 m. The contour of the field heads' density through that point encloses 48.6 % of the density at 1 m (49.3 % at 2 m, 49.7 % at 4 m, 46.9 % at 8 m): **inside 50 %**, close to its edge. The mixed model with linear creep is outside 95 % at 1, 2 and 4 m.
 - The head slopes are packed just under S_c: middle half 0.45 to 0.48 against S_c 0.50. The area then follows from the rule (876 ÷ 0.47² is about 4,000 m²).
-- On the map the heads are not where the real ones are. Median distance from the divide 41 m (17 to 84) against 147 m for the real landscape and 128 m for the nonlinear split model. F at 50 m is 0.11, the same as with linear creep (0.11), against 0.40 for the real landscape and 0.23 for the nonlinear split model.
+- On the map the heads are not where the real ones are. Median distance from the divide 34 m (13 to 71) at 1 m and 41 m (17 to 84) at 2 m, against 147 m for the real landscape and 128 m for the nonlinear split model. F at 50 m is 0.07 at 1 m and 0.11 at 2 m, no better than with linear creep (0.11), against 0.40 for the real landscape and 0.23 for the nonlinear split model.
 
 Interpretation: in area and slope the mixed model with nonlinear creep lands on the field heads because its slopes are pinned near S_c 0.50, which is close to the field heads' median slope (0.46), and the rule's line does the rest. The area-slope plot does not tell it from the nonlinear split model. Distance from the divide and F still do.
 
@@ -240,8 +242,8 @@ Interpretation: in area and slope the mixed model with nonlinear creep lands on 
 
 | Reading | Rule | Value | Result | Planner expected | Held? |
 |---|---|---|---|---|---|
-| G-1 (Tennessee Valley, 1 m) | incision share at most 0.15 | run at S_c 5.44, not 0.50 | **PENDING** | holds | open |
-| G-2 (Tennessee Valley, 1 m) | steepness 2.21 to 2.99 | same | **PENDING** | holds | open |
+| G-1 (Tennessee Valley, 1 m) | incision share at most 0.15 | 0.117 (0.186 at 2 m) | **holds** | holds | yes |
+| G-2 (Tennessee Valley, 1 m) | steepness 2.21 to 2.99 | 2.580 (2.598 at 2 m) | **holds** | holds | yes |
 | G-3, Allegheny Plateau | median E rises 8 to 4 m by at least 0.05 | 0.876 to 0.936, rise 0.059 | **holds** | holds | yes |
 | G-3, Gabilan Mesa | same | 0.697 to 0.837, rise 0.139 | **holds** | holds | yes |
 | G-4, Allegheny Plateau | relief at least 1.5 times and steepness at least 1.5 times, 4 m | 2.50 and 3.39 | **holds** (both halves) | likely | yes |
@@ -249,18 +251,18 @@ Interpretation: in area and slope the mixed model with nonlinear creep lands on 
 | G-5, Allegheny Plateau | steepness 0.75 to 1.1 times the prediction, 4 m | 3.394 ÷ 4.279 = 0.793 | **holds** | uncertain | it holds |
 | G-5, Gabilan Mesa | same | 3.3340 ÷ 4.4454 = 0.74998 | **fails**, by 0.00002 | uncertain | it fails |
 | G-5, Tennessee Valley | seen before, not a test | 2.448 ÷ 3.243 = 0.755 | (inside) | | |
-| H-1, heads | no pass or fail | inside 50 % at 2, 4, 8 m | | inside 75 % | yes |
+| H-1, heads | no pass or fail | inside 50 % at 1, 2, 4, 8 m | | inside 75 % | yes |
 
 What the outcomes mean, by the meanings fixed in the directive:
 
 - **G-3 and G-4 hold at both sites:** the paper may say that the mixed model fails at three sites under either creep law.
 - **G-5 fails at Gabilan Mesa:** the slope limit is not a full explanation of the steepness there. Keep the numbers and drop the explanation for that site. The miss is in the fifth decimal, and the three sites give 0.755, 0.793 and 0.750, so the plain statement is that steepness sits at about three quarters of the prediction everywhere, at the bottom edge of the band that was set.
 - **Heads inside the 75 % density:** Figure B does not separate the mixed model from the split model once both use nonlinear creep. The paper must not use channel heads as evidence for the partition. The figure can still show the threshold and the effect of the creep law.
-- **G-1 and G-2:** no meaning applies until the 1 m run ends.
+- **G-1 and G-2 hold:** steady steepness is not convergence. The paper may say that nonlinear creep hides the grid dependence and does not remove it.
 
 ## 7. Where it is weak
 
-- **G-1 and G-2 are not read.** The claim "nonlinear creep hides the grid dependence and does not remove it" rests so far on 8, 4 and 2 m only.
+- **G-1 and G-2 rest on one site.** The 1 m grid was run only at Tennessee Valley; at Allegheny Plateau and Gabilan Mesa the claim "nonlinear creep hides the grid dependence and does not remove it" rests on 8, 4 and 2 m. The 1 m run needed one halved step, and 5.9 % of its cells are at the solver's clip (5.0 % at 2 m).
 - **The Allegheny steepness depends on the average.** 40 % of its channel cells do not fall downstream under nonlinear creep and are left out of the geometric mean. By the median of all channel cells the steepness is 1.47 at 4 m, which would fail the steepness half of G-4 (1.5) and put G-5 at 0.34. The relief half (2.50) does not depend on this. The reading above follows the statistic used in every earlier addendum; I did not choose between them after seeing the result, but the reader should know the result turns on it.
 - **G-5 at Gabilan Mesa turns on the same choice in the other direction:** by the median of all cells it is 3.36 ÷ 4.45 = 0.756, inside the band.
 - **The nonlinear law is used inside channels, where it was never meant to apply.** That is the mixed model's own assumption, and the point of the test.
@@ -304,9 +306,11 @@ What the outcomes mean, by the meanings fixed in the directive:
 | 57412018 | Tennessee Valley measures | COMPLETED | 0:01:20 | 2 | 0.04 |
 | 57412019 | heads | COMPLETED | 0:00:53 | 2 | 0.03 |
 | 57412567 | Allegheny and Gabilan measures | COMPLETED | 0:01:20 | 2 | 0.04 |
-| **Total** | | | | | **1.86** (guard 20) |
+| 57501569 | Tennessee Valley measures, rerun 2026-12-30 | COMPLETED | 0:01:05 | 2 | 0.04 |
+| 57501570 | heads, rerun 2026-12-30 | COMPLETED | 0:00:38 | 2 | 0.02 |
+| **Total** | | | | | **1.92** (guard 20) |
 
-Not counted, as the directive says: job 57352463 (1 m, about 18.6 core-hours so far by its own ledger). The tables and figures step ran on the login node (seconds).
+Not counted, as the directive says: job 57352463 (1 m, 33.68 core-hours by its own ledger, ended 2026-12-30). The tables and figures step ran on the login node (seconds).
 
 The four short jobs are under the cluster's 10 minute guideline for job length; the measures of the three sites could have been one job.
 
