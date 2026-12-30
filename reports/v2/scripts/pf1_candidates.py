@@ -62,8 +62,11 @@ BLOCK_ACROSS, BLOCK_BELOW, BLOCK_ABOVE = 300.0, 100.0, 220.0
 SLOPE_SIGMA, ROUGH_SIGMA, INC_HALF, INC_MIN, ROAD_MIN = 4.0, 3.0, 8.0, 0.3, 15.0
 INC_SHARE = 0.8
 N_LOOK = 12
+ZOOM = 0.88
+CONTOUR_M = 5.0
+C_CONTOUR = (0.25, 0.2, 0.15)
 VIEW = (34.0, -68.0)
-VE = 1.0
+VE = float(sys.argv[sys.argv.index("--ve") + 1]) if "--ve" in sys.argv else 1.0      # vertical exaggeration of the blocks and of the shading
 C_HOLLOW, C_CHAN, C_HEAD = (0.85, 0.45, 0.0), (0.0, 0.35, 0.75), (0.85, 0.0, 0.1)
 
 
@@ -154,6 +157,12 @@ def draw(ax: Any, B: dict[str, Any], zspan: float, stride: int = 1, label: str =
     lo, hi = np.nanpercentile(g, [1, 99])
     g = 0.38 + 0.6 * np.clip((g - lo) / (hi - lo), 0, 1)
     rgb = np.repeat(np.nan_to_num(g, nan=1.0)[..., None], 3, axis=2)
+    lev = np.floor(np.nan_to_num(Z, nan=-9999.0) / CONTOUR_M)                      # contours: where the level changes between neighboring cells
+    con = np.zeros(Z.shape, dtype=bool)
+    con[:-1, :] |= lev[:-1, :] != lev[1:, :]
+    con[:, :-1] |= lev[:, :-1] != lev[:, 1:]
+    con &= np.isfinite(Z)
+    rgb[con] = 0.45 * rgb[con] + 0.55 * np.array(C_CONTOUR)
     edge = B["poly"] & ~binary_erosion(B["poly"], iterations=2)
     rgb[edge] = C_HOLLOW
     ch = np.zeros(Z.shape, dtype=bool)
@@ -180,7 +189,7 @@ def draw(ax: Any, B: dict[str, Any], zspan: float, stride: int = 1, label: str =
     ax.set_xlim(u[0], u[-1])
     ax.set_ylim(s[0], s[-1])
     ax.set_zlim(zb, zb + zspan)
-    ax.set_box_aspect((u[-1] - u[0], s[-1] - s[0], zspan * VE), zoom=0.88)
+    ax.set_box_aspect((u[-1] - u[0], s[-1] - s[0], zspan * VE), zoom=ZOOM)
     ax.patch.set_alpha(0.0)
     ax.view_init(*VIEW)
     ax.set_axis_off()
@@ -206,7 +215,7 @@ def main() -> None:
     gy, gx = np.gradient(gaussian_filter(zf, SLOPE_SIGMA))
     G = np.hypot(gx, gy)
     zr = np.where(dom["domain"], gaussian_filter(zf, ROUGH_SIGMA), np.nan)
-    hs = hillshade(Zs, 1.0, azimuth=315.0, altitude=45.0)
+    hs = hillshade(Zs, 1.0, azimuth=315.0, altitude=45.0, z_factor=VE)
     a40 = np.load(os.path.join(os.environ["LEMCVT_RESULTS"], os.environ["A40C_RUN"], "arrays.npz"))["mapped_longest"]
     ids = f.index.tolist()
     blocks, rows = {}, []
@@ -251,6 +260,8 @@ def main() -> None:
     else:
         zspan = max(by[p]["relief_m"] for p in picks) + 10.0
         n = len(picks)
+        global ZOOM
+        ZOOM = 0.88 if n <= 3 else 0.80
         ncol = 3 if n <= 3 else 4
         nrow = int(np.ceil(n / ncol))
         rh = 8.0 if n <= 3 else 6.3                                   # cm per row of panels
@@ -270,9 +281,10 @@ def main() -> None:
                 fig.text(c_ / ncol + 0.012, top - 0.012, "ABC"[i], ha="left", va="top", fontsize=ps.PT_PANEL, fontweight="bold")
         from matplotlib.lines import Line2D
         hnd = [Line2D([], [], marker="o", ls="none", mfc=C_HEAD, mec="w", ms=6, label="mapped channel head"), Line2D([], [], color=C_HOLLOW, lw=1.6, label="hollow outline (hand-drawn)"),
-               Line2D([], [], color=C_CHAN, lw=1.6, label="lidar flow path below the head")]
-        fig.legend(handles=hnd, loc="lower center", ncol=3, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.005), handletextpad=0.5, columnspacing=1.8)
-        out = os.path.join(FIG_DIR, "fig1_candidates.png" if n <= 3 else "fig1_candidates_more.png")
+               Line2D([], [], color=C_CHAN, lw=1.6, label="lidar flow path below the head"),
+               Line2D([], [], ls="none", label=f"contours every {CONTOUR_M:g} m; vertical exaggeration {VE:g}")]
+        fig.legend(handles=hnd, loc="lower center", ncol=4, frameon=False, fontsize=7, bbox_to_anchor=(0.5, -0.005), handletextpad=0.5, columnspacing=1.8)
+        out = os.path.join(FIG_DIR, ("fig1_candidates" if n <= 3 else "fig1_candidates_more") + ("" if VE == 1.0 else f"_ve{VE:.1f}".replace(".", "p")) + ".png")
         fig.savefig(out, dpi=ps.DPI if n <= 3 else 400, facecolor="w")
         print("wrote", out)
     print(f"done [{time.time() - t0:.0f} s]")
