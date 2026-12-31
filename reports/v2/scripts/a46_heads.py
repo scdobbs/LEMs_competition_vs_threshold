@@ -72,8 +72,11 @@ def main() -> None:
     import a45_common as c45
     dom, P, paths = c45.grid_and_paths()
     m42 = load_json(c.rpath("A42_RUN", "measure", "measure.json"))
-    rows42 = m42["per_hollow"] if "per_hollow" in m42 else m42["rows"]
-    V = {int(r["pick_id"]): r["V"]["LID"] for r in rows42}
+    # Addendum 42 stores V of each path in measure/arrays.npz (pick_id, V_LID: main case, NaN where the path has no V), not in
+    # measure.json. (The first run of this script, job 57569974 on 31 December, looked for it in measure.json and stopped here,
+    # after the head areas above had been printed and after fit.json was closed. Only this lookup was changed.)
+    a42 = np.load(c.rpath("A42_RUN", "measure", "arrays.npz"))
+    V = {int(i): (float(v) if np.isfinite(v) else None) for i, v in zip(a42["pick_id"], a42["V_LID"], strict=True)}
     a_valley, a_valley_plain, v_used, ids = [], [], [], []
     for p in paths:
         v = V.get(int(p["pick_id"]))
@@ -86,7 +89,7 @@ def main() -> None:
         v_used.append(v)
         ids.append(int(p["pick_id"]))
     rec["valley_start"] = {"area": summary(np.array(a_valley), rng), "area_block_of_the_point": summary(np.array(a_valley_plain), rng), "n_paths_with_V": len(v_used), "n_paths": len(paths),
-                           "median_V_m": float(np.median(v_used)), "a42_median_V": m42["V"]["LID"].get(next(k for k in m42["V"]["LID"] if isinstance(m42["V"]["LID"][k], dict)), {})}
+                           "median_V_m": float(np.median(v_used)), "a42_median_V": m42["V_vs_H"]["V"]}
     print(f"valley start ({len(v_used)} of {len(paths)} paths, median V {np.median(v_used):.0f} m): area {rec['valley_start']['area']} [{time.time() - t0:.0f} s]", flush=True)
 
     # ---- the fitted values beside them

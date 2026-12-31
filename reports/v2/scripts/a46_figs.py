@@ -55,7 +55,7 @@ def main(interim: dict[str, Any] | None = None) -> None:
 
     # ---- figure 1
     g = fit["groups"]["v1_dx1_main"]
-    fig, axes = plt.subplots(1, 2, figsize=(ps.W2, 7.4 * ps.CM))
+    fig, axes = plt.subplots(1, 2, figsize=(ps.W2, 8.8 * ps.CM))
     fig.suptitle("Which threshold fits the topography best?", x=0.01, ha="left", fontsize=ps.PT_AXIS, y=0.995)
     for ax, nm, lab, letter in zip(axes, ("main", "second"), ("Mean squared elevation difference (m$^2$)", "The same after removing each surface's\n50 m Gaussian mean (m$^2$)"), ("A", "B"), strict=True):
         band(ax)
@@ -84,11 +84,8 @@ def main(interim: dict[str, Any] | None = None) -> None:
         ax.set_ylabel(lab)
         ps.panel_letter(ax, letter, dx=-0.16)
     hs_, ls_ = axes[0].get_legend_handles_labels()
-    if interim is None:
-        axes[1].legend(hs_, ls_, loc="upper left", frameon=False, handletextpad=0.5, labelspacing=0.3, fontsize=ps.PT_TICK)
-    else:                                                      # no head band: the free corner is the upper left of panel A
-        axes[0].legend(hs_, ls_, loc="upper left", frameon=True, framealpha=0.9, edgecolor="none", handletextpad=0.5, labelspacing=0.3, fontsize=ps.PT_TICK)
-    fig.tight_layout(rect=(0, 0, 1, 0.96), w_pad=1.6)
+    fig.legend(hs_, ls_, loc="lower center", ncol=4, frameon=False, handletextpad=0.5, columnspacing=1.4, labelspacing=0.3, fontsize=ps.PT_TICK)   # below the panels: nothing is covered
+    fig.tight_layout(rect=(0, 0.11, 1, 0.96), w_pad=1.6)
     rec["fig1"] = ps.save(fig, FIG_DIR, pdf_dir, pre + "fig1_which_threshold_fits_the_topography_best")
     plt.close(fig)
 
@@ -119,8 +116,8 @@ def main(interim: dict[str, Any] | None = None) -> None:
     ax.tick_params(axis="y", length=0)
     ax.set_xlabel("Best drainage area where the model's channels begin (m$^2$)")
     if ha is not None:
-        ax.legend(loc="lower right", frameon=False, fontsize=ps.PT_TICK, handletextpad=0.5, labelspacing=0.3)
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+        fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=3, frameon=False, fontsize=ps.PT_TICK, handletextpad=0.5, columnspacing=1.4)
+    fig.tight_layout(rect=(0, 0.07 if ha is not None else 0, 1, 0.95))
     rec["fig2"] = ps.save(fig, FIG_DIR, pdf_dir, pre + "fig2_does_the_answer_depend_on_the_inputs")
     plt.close(fig)
 
